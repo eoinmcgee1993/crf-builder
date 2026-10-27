@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRF250L · Decal Preview</title>
+<style>
+/* System fonts only — no network @import. The page stays self-contained under
+   any sandbox/CSP, and doesn't hit Google Fonts over file://. */
+:root{--bg:#121316;--panel:#1b1d22;--panel-2:#22252b;--line:#2d3037;--text:#eef0f2;--text-dim:#9aa0aa;--accent:#e2231a;--accent-2:#ff8a1e;--success:#3ddc84;--radius:10px;}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'Inter',ui-sans-serif,-apple-system,system-ui,'Segoe UI',Roboto,sans-serif;min-height:100vh;}
+::selection{background:var(--accent);color:#fff;}
+
+.wrap{max-width:1280px;margin:0 auto;padding:24px 20px 60px;}
+header.top{margin-bottom:20px;}
+.eyebrow{font-family:'Oswald','Impact','Arial Narrow',ui-sans-serif,sans-serif;font-stretch:condensed;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-2);font-weight:600;display:flex;align-items:center;gap:8px;}
+.eyebrow::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;}
+h1{font-family:'Oswald','Impact','Arial Narrow',ui-sans-serif,sans-serif;font-weight:700;font-size:clamp(26px,3.5vw,38px);letter-spacing:-0.01em;margin:6px 0 4px;}
+.sub{color:var(--text-dim);font-size:14px;max-width:720px;line-height:1.5;}
+
+.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;align-items:start;}
+@media(max-width:900px){.grid{grid-template-columns:1fr;}}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;}
+.card h2{font-family:'Oswald','Impact','Arial Narrow',ui-sans-serif,sans-serif;font-size:14px;letter-spacing:.06em;text-transform:uppercase;margin:0 0 4px;font-weight:600;}
+.card .hint{color:var(--text-dim);font-size:12.5px;margin:0 0 14px;line-height:1.5;}
+
+/* Viewport */
+.preview-wrap{
+  position:relative;background:radial-gradient(ellipse at 50% 70%,#1c1e23 0%,#0d0e11 100%);
+  border:1px solid var(--line);border-radius:8px;overflow:hidden;aspect-ratio:16/10;
+}
+.bike-svg-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;}
+.bike-svg-wrap svg{width:100%;height:100%;}
+.bike-svg-wrap svg path.panel-region{
+  cursor:pointer;opacity:0;transition:opacity .15s;
+}
+.bike-svg-wrap svg path.panel-region:hover{opacity:.18;fill:#fff;}
+.bike-svg-wrap svg path.panel-region.active{opacity:.28;}
+.bike-svg-wrap svg path.panel-region.has-decal{opacity:0;}
+
+.decal-overlay{
+  position:absolute;pointer-events:none;background-size:cover;background-position:center;
+  mix-blend-mode:multiply;opacity:.92;
+  transition:left .1s,top .1s,width .1s,height .1s,transform .1s;
+}
+
+.angle-controls{position:absolute;right:10px;top:8px;display:flex;gap:6px;z-index:10;}
+.angle-btn{background:rgba(0,0,0,.55);border:1px solid var(--line);color:var(--text);font-family:'Inter',ui-sans-serif,sans-serif;font-size:11px;font-weight:500;padding:5px 9px;border-radius:4px;cursor:pointer;transition:border-color .15s,background .15s;}
+.angle-btn:hover{border-color:var(--text-dim);background:rgba(0,0,0,.75);}
+.angle-btn.active{background:var(--accent);border-color:var(--accent);}
+.angle-btn:focus-visible{outline:2px solid var(--accent-2);outline-offset:1px;}
+.preview-label{position:absolute;left:10px;bottom:8px;font-size:10px;color:var(--text-dim);background:rgba(0,0,0,.5);padding:3px 8px;border-radius:4px;z-index:10;}
+
+/* Panel grid */
+.panel-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px;}
+.panel-tile{background:var(--panel-2);border:1px solid var(--line);border-radius:7px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:12.5px;transition:border-color .15s,background .15s;user-select:none;}
+.panel-tile:hover{border-color:#454951;}
+.panel-tile:focus-visible{outline:2px solid var(--accent-2);outline-offset:1px;}
+.panel-tile.active{border-color:var(--accent);background:rgba(226,35,26,.08);}
+.panel-tile .dot{width:8px;height:8px;border-radius:50%;background:#54585f;flex-shrink:0;margin-right:8px;}
+.panel-tile.has-decal .dot{background:var(--success);}
+.panel-tile .name{flex:1;}
+.panel-tile .clear{background:transparent;border:none;color:var(--text-dim);font-size:14px;cursor:pointer;padding:0 4px;line-height:1;}
+.panel-tile .clear:hover{color:var(--accent);}
+
+/* Presets */
+.preset-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;}
+.preset{border:1px solid var(--line);border-radius:6px;overflow:hidden;cursor:pointer;background:var(--panel-2);padding:0;text-align:left;transition:border-color .15s;}
+.preset:hover{border-color:var(--text-dim);}
+.preset.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);}
+.preset:focus-visible{outline:2px solid var(--accent-2);outline-offset:1px;}
+.preset-thumb{width:100%;height:42px;background-size:cover;background-position:center;}
+.preset span{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim);padding:4px 6px;}
+.preset.sel span{color:var(--text);}
+
+/* Buttons */
+.btn{background:var(--accent);color:#fff;border:none;padding:11px 18px;border-radius:6px;font-weight:600;font-size:13px;cursor:pointer;font-family:'Inter',ui-sans-serif,sans-serif;display:inline-flex;align-items:center;gap:6px;}
+.btn:hover{background:#c91d15;}
+.btn:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px;}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--text);padding:9px 12px;border-radius:6px;cursor:pointer;font-family:'Inter',ui-sans-serif,sans-serif;font-size:12.5px;font-weight:500;transition:border-color .15s;}
+.btn-ghost:hover{border-color:var(--text-dim);}
+.btn-ghost:focus-visible{outline:2px solid var(--accent-2);outline-offset:1px;}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.section-title{font-family:'Oswald','Impact','Arial Narrow',ui-sans-serif,sans-serif;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-2);font-weight:600;margin:14px 0 8px;}
+
+.upload-row{display:flex;gap:8px;align-items:center;background:var(--panel-2);border:1px dashed var(--line);border-radius:6px;padding:12px;margin-bottom:8px;}
+.upload-row .file-name{color:var(--text-dim);font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+.slider-row{display:flex;flex-direction:column;gap:4px;margin-bottom:8px;}
+.slider-row label{font-size:11px;color:var(--text-dim);display:flex;justify-content:space-between;align-items:center;}
+.slider-row label span{font-size:11px;color:var(--text);}
+.slider-row input[type=range]{width:100%;height:4px;-webkit-appearance:none;appearance:none;background:var(--line);border-radius:2px;outline:none;}
+.slider-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid var(--bg);}
+.slider-row input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid var(--bg);}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1b1d22;border:1px solid var(--line);color:var(--text);padding:10px 16px;border-radius:6px;font-size:13px;box-shadow:0 4px 20px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .2s;z-index:99;}
+.toast.show{opacity:1;}
+
+footer{margin-top:30px;font-size:11px;color:var(--text-dim);text-align:center;}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;}.toast{transition:none;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Honda CRF250L &middot; 2007&ndash;2020 &middot; Decal Preview</div>
+    <h1>See your kit on the bike</h1>
+    <p class="sub">Click a panel, upload your design, and preview how it will look on the CRF250L. Select an angle to preview different views.</p>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Preview</h2>
+      <p class="hint">Click a panel region on the bike to select it. Upload your design to apply it.</p>
+      <div class="preview-wrap" id="preview-wrap">
+        <div class="bike-svg-wrap" id="bike-svg-wrap"></div>
+        <div class="angle-controls">
+          <button class="angle-btn active" data-angle="side">Side</button>
+          <button class="angle-btn" data-angle="front">Front</button>
+          <button class="angle-btn" data-angle="rear">Rear</button>
+        </div>
+        <div class="preview-label" id="preview-label">Side view &middot; 6 panels</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Panels</h2>
+      <p class="hint">Click a panel tile to select it, then upload your design.</p>
+      <div class="panel-grid" id="panel-grid" role="listbox" aria-label="Decal panels"></div>
+
+      <div class="section-title">One design across the whole kit</div>
+      <div class="preset-row">
+        <button class="preset" data-preset="race"><div class="preset-thumb" style="background:linear-gradient(135deg,#e2231a,#1a1a1a 50%,#fff)"></div><span>Race</span></button>
+        <button class="preset" data-preset="rally"><div class="preset-thumb" style="background:radial-gradient(circle at 30% 30%,#e2231a 0%,transparent 50%),radial-gradient(circle at 70% 60%,#3ddc84,transparent 40%)"></div><span>Rally</span></button>
+        <button class="preset" data-preset="retro"><div class="preset-thumb" style="background:linear-gradient(45deg,#c0392b,#e67e22,#f1c40f)"></div><span>Retro</span></button>
+        <button class="preset" data-preset="splatter"><div class="preset-thumb" style="background:repeating-conic-gradient(#e2231a 0% 3%,transparent 3% 8%)"></div><span>Splatter</span></button>
+      </div>
+      <div class="btn-row">
+        <label class="btn" for="kitwide-input">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Upload your own artwork
+        </label>
+        <button class="btn-ghost" id="btn-clear-all">Clear all</button>
+      </div>
+
+      <div class="section-title">Selected panel: <span id="selected-name">None</span></div>
+      <div class="upload-row">
+        <label class="btn-ghost" for="single-input">Choose image&hellip;</label>
+        <span class="file-name" id="single-name">select a panel first</span>
+      </div>
+      <div id="position-controls" style="display:none;">
+        <div class="slider-row"><label>Scale <span id="scale-val">100%</span></label><input type="range" id="scale-slider" min="40" max="260" value="100"></div>
+        <div class="slider-row"><label>Rotate <span id="rotate-val">0°</span></label><input type="range" id="rotate-slider" min="-180" max="180" value="0"></div>
+        <div class="slider-row"><label>Across <span id="across-val">0</span></label><input type="range" id="across-slider" min="-50" max="50" value="0"></div>
+        <div class="slider-row"><label>Along <span id="along-val">0</span></label><input type="range" id="along-slider" min="-50" max="50" value="0"></div>
+      </div>
+    </div>
+  </div>
+  <footer>CRF Garage &middot; Standard silhouette for decal preview &middot; Not affiliated with Honda Motor Co.</footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input id="kitwide-input" type="file" accept="image/*" style="display:none;">
+<input id="single-input" type="file" accept="image/*" style="display:none;">
+
+<script>
+// ========== PANEL DEFINITIONS ==========
+const PANELS = [
+  { id:'front-fender', label:'Front Fender',
+    svgId:'panel_front_fender', hasDecal:true,
+    bounds:{ side:{x:72,y:50,w:16,h:13}, front:{x:35,y:48,w:30,h:22}, rear:null }},
+  { id:'rear-fender', label:'Rear Fender / Tail',
+    svgId:'panel_rear_fender_tail', hasDecal:true,
+    bounds:{ side:{x:22,y:48,w:16,h:16}, front:null, rear:{x:30,y:45,w:40,h:35} }},
+  { id:'right-shroud', label:'Right Shroud',
+    svgId:'panel_right_shroud', hasDecal:true,
+    bounds:{ side:{x:50,y:33,w:13,h:23}, front:null, rear:null }},
+  { id:'left-shroud', label:'Left Shroud',
+    svgId:'panel_left_shroud', hasDecal:false,
+    bounds:{ side:{x:35,y:33,w:13,h:23}, front:null, rear:null }},
+  { id:'right-fork', label:'Right Fork Guard',
+    svgId:'panel_right_fork_guard', hasDecal:true,
+    bounds:{ side:{x:70,y:36,w:8,h:20}, front:{x:57,y:33,w:12,h:35}, rear:null }},
+  { id:'left-fork', label:'Left Fork Guard',
+    svgId:'panel_left_fork_guard', hasDecal:false,
+    bounds:{ side:{x:20,y:36,w:8,h:20}, front:{x:31,y:33,w:12,h:35}, rear:null }},
+];
+
+// ========== INLINE SVG DEFINITIONS ==========
+// Realistic shaded silhouettes: gradient fills suggest chrome on forks/exhaust,
+// matte rubber on tyres, soft plastic on body panels. Light source is upper-left.
+const SVG_DEFS = `
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1a1c20"/><stop offset="60%" stop-color="#0e0f12"/><stop offset="100%" stop-color="#06070a"/></linearGradient>
+    <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#5a5f68"/><stop offset="55%" stop-color="#3a3d44"/><stop offset="100%" stop-color="#1d1f24"/></linearGradient>
+    <linearGradient id="bodyGradLit" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6a707a"/><stop offset="50%" stop-color="#454952"/><stop offset="100%" stop-color="#22252b"/></linearGradient>
+    <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#3d4047"/><stop offset="35%" stop-color="#cfd4dc"/><stop offset="50%" stop-color="#f0f3f7"/><stop offset="65%" stop-color="#a8aeb8"/><stop offset="100%" stop-color="#2c2f35"/></linearGradient>
+    <linearGradient id="exhaustGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#5a4234"/><stop offset="40%" stop-color="#b8a89a"/><stop offset="65%" stop-color="#e8e0d6"/><stop offset="100%" stop-color="#3a3530"/></linearGradient>
+    <linearGradient id="frameGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a2d33"/><stop offset="50%" stop-color="#4a4e57"/><stop offset="100%" stop-color="#15171b"/></linearGradient>
+    <radialGradient id="tyreGrad" cx="0.4" cy="0.35" r="0.85"><stop offset="0%" stop-color="#2e3035"/><stop offset="60%" stop-color="#15171b"/><stop offset="100%" stop-color="#06070a"/></radialGradient>
+    <linearGradient id="seatGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1a1c20"/><stop offset="100%" stop-color="#0a0b0d"/></linearGradient>
+    <radialGradient id="headlightGrad" cx="0.35" cy="0.35" r="0.7"><stop offset="0%" stop-color="#fff4c8"/><stop offset="35%" stop-color="#d8c890"/><stop offset="100%" stop-color="#3a3320"/></radialGradient>
+    <radialGradient id="taillightGrad" cx="0.5" cy="0.4" r="0.7"><stop offset="0%" stop-color="#ff5050"/><stop offset="60%" stop-color="#8a1818"/><stop offset="100%" stop-color="#1a0606"/></radialGradient>
+    <radialGradient id="hubGrad" cx="0.5" cy="0.5" r="0.5"><stop offset="0%" stop-color="#d8dce4"/><stop offset="60%" stop-color="#787c84"/><stop offset="100%" stop-color="#2a2d33"/></radialGradient>
+    <radialGradient id="groundShadow" cx="0.5" cy="0.5" r="0.5"><stop offset="0%" stop-color="#000" stop-opacity=".7"/><stop offset="60%" stop-color="#000" stop-opacity=".3"/><stop offset="100%" stop-color="#000" stop-opacity="0"/></radialGradient>
+  </defs>
+`;
+
+const SVGS = {
+  side: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500" aria-label="CRF250L side view"><title>CRF250L Side</title>${SVG_DEFS}<rect width="1000" height="500" fill="url(#bgGrad)"/><ellipse cx="215" cy="460" rx="120" ry="14" fill="url(#groundShadow)"/><ellipse cx="730" cy="460" rx="120" ry="14" fill="url(#groundShadow)"/><circle cx="215" cy="380" r="92" fill="url(#tyreGrad)" stroke="#0a0b0d" stroke-width="2"/><circle cx="215" cy="380" r="80" fill="none" stroke="#26282d" stroke-width="9"/><g stroke="#26282d" stroke-width="2"><line x1="215" y1="300" x2="215" y2="460"/><line x1="305" y1="380" x2="125" y2="380"/><line x1="280" y1="320" x2="150" y2="440"/><line x1="280" y1="440" x2="150" y2="320"/></g><circle cx="215" cy="380" r="22" fill="url(#hubGrad)" stroke="#1a1c20" stroke-width="2"/><circle cx="215" cy="380" r="9" fill="#0e0f12"/><circle cx="730" cy="380" r="92" fill="url(#tyreGrad)" stroke="#0a0b0d" stroke-width="2"/><circle cx="730" cy="380" r="80" fill="none" stroke="#26282d" stroke-width="9"/><g stroke="#26282d" stroke-width="2"><line x1="730" y1="300" x2="730" y2="460"/><line x1="820" y1="380" x2="640" y2="380"/><line x1="795" y1="320" x2="665" y2="440"/><line x1="795" y1="440" x2="665" y2="320"/></g><circle cx="730" cy="380" r="22" fill="url(#hubGrad)" stroke="#1a1c20" stroke-width="2"/><circle cx="730" cy="380" r="9" fill="#0e0f12"/><g stroke="url(#frameGrad)" stroke-width="6" fill="none" stroke-linecap="round"><path d="M 320 310 L 480 210 L 600 200"/><path d="M 480 210 L 420 340"/><path d="M 320 310 L 215 380"/><path d="M 380 265 L 340 350"/><path d="M 440 235 L 380 300"/></g><g fill="url(#bodyGrad)" stroke="#0a0b0d" stroke-width="1"><path d="M 360 290 L 460 290 L 470 350 L 460 400 L 360 400 L 350 350 Z"/><path d="M 400 270 L 430 270 L 435 295 L 395 295 Z"/></g><path d="M 595 165 L 630 155 L 660 158 L 665 170" stroke="url(#frameGrad)" stroke-width="6" fill="none" stroke-linecap="round"/><rect x="685" y="195" width="28" height="80" rx="4" fill="url(#metalGrad)" stroke="#1a1c20" stroke-width="1"/><rect x="663" y="198" width="28" height="75" rx="4" fill="url(#metalGrad)" stroke="#1a1c20" stroke-width="1"/><g stroke="url(#metalGrad)" stroke-width="10" stroke-linecap="round" fill="none"><line x1="695" y1="200" x2="730" y2="380"/><line x1="708" y1="200" x2="730" y2="380"/></g><ellipse cx="635" cy="182" rx="20" ry="15" fill="url(#headlightGrad)" stroke="#1a1c20" stroke-width="1.5"/><ellipse cx="630" cy="178" rx="6" ry="4" fill="#fffbe8" opacity=".7"/><rect x="230" y="188" width="50" height="14" rx="3" fill="url(#bodyGradLit)" stroke="#0a0b0d" stroke-width="1"/><path id="panel_front_fender" class="panel-region" d="M 640 305 L 820 305 L 840 340 L 820 380 L 640 380 L 625 350 Z" fill="#2a2a2a" stroke="#3a3d44" stroke-width="1"/><path id="panel_right_shroud" class="panel-region" d="M 440 175 L 580 168 L 595 200 L 580 240 L 520 250 L 480 245 L 455 220 L 435 200 Z" fill="#2a2a2a" stroke="#3a3d44" stroke-width="1"/><path id="panel_left_shroud" class="panel-region" d="M 420 175 L 400 195 L 395 220 L 415 245 L 455 250 L 490 245 L 510 220 L 505 200 L 475 180 Z" fill="#222" stroke="#3a3d44" stroke-width=".5"/><path id="panel_rear_fender_tail" class="panel-region" d="M 120 310 L 220 300 L 290 305 L 320 320 L 295 340 L 180 345 L 120 330 Z" fill="#2a2a2a" stroke="#3a3d44" stroke-width="1"/><path id="panel_right_fork_guard" class="panel-region" d="M 690 290 L 710 290 L 715 360 L 695 365 L 688 360 Z" fill="#2a2a2a" stroke="#3a3d44" stroke-width=".8"/><path id="panel_left_fork_guard" class="panel-region" d="M 668 295 L 686 290 L 690 360 L 672 365 L 665 358 Z" fill="#222" stroke="#3a3d44" stroke-width=".5"/><path d="M 490 175 L 595 165 L 620 175 L 615 200 L 590 215 L 500 215 L 480 200 Z" fill="url(#seatGrad)" stroke="#0a0b0d" stroke-width="1"/><path d="M 295 200 L 320 180 L 440 175 L 480 178 L 490 195 L 295 200 Z" fill="url(#seatGrad)" stroke="#0a0b0d" stroke-width="1"/><rect x="115" y="300" width="12" height="20" rx="3" fill="#0a0b0d" stroke="#1a1c20"/><path d="M 120 315 L 220 315" stroke="#1a1c20" stroke-width="3" fill="none"/><path d="M 596 300 Q 660 330 612 368 Q 470 352 342 296" stroke="url(#exhaustGrad)" stroke-width="13" fill="none" stroke-linecap="round"/><rect x="340" y="388" width="30" height="6" rx="2" fill="#0a0b0d" stroke="#1a1c20"/></svg>`,
+  front: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" aria-label="CRF250L front view"><title>CRF250L Front</title>${SVG_DEFS}<rect width="600" height="600" fill="url(#bgGrad)"/><ellipse cx="300" cy="530" rx="160" ry="14" fill="url(#groundShadow)"/><circle cx="300" cy="420" r="102" fill="url(#tyreGrad)" stroke="#0a0b0d" stroke-width="2"/><circle cx="300" cy="420" r="88" fill="none" stroke="#26282d" stroke-width="11"/><g stroke="#26282d" stroke-width="2.5"><line x1="300" y1="332" x2="300" y2="508"/><line x1="390" y1="420" x2="210" y2="420"/><line x1="365" y1="355" x2="235" y2="485"/><line x1="365" y1="485" x2="235" y2="355"/></g><circle cx="300" cy="420" r="26" fill="url(#hubGrad)" stroke="#1a1c20" stroke-width="2"/><circle cx="300" cy="420" r="10" fill="#0e0f12"/><circle cx="300" cy="420" r="60" fill="none" stroke="#26282d" stroke-width="3" stroke-dasharray="10 5"/><rect x="240" y="195" width="30" height="90" rx="5" fill="url(#metalGrad)" stroke="#1a1c20" stroke-width="1"/><rect x="330" y="195" width="30" height="90" rx="5" fill="url(#metalGrad)" stroke="#1a1c20" stroke-width="1"/><rect x="230" y="270" width="140" height="12" rx="3" fill="url(#frameGrad)" stroke="#0a0b0d" stroke-width="1"/><path id="panel_front_fender" class="panel-region" d="M 160 300 L 440 300 L 460 360 L 440 420 L 160 420 L 140 360 Z" fill="#2a2a2a" stroke="#3a3d44" stroke-width="1.5"/><path id="panel_right_fork_guard" class="panel-region" d="M 340 250 L 360 250 L 362 420 L 340 420 Z" fill="#2a2a2a" stroke="#3a3d44" stroke-width=".8"/><path id="panel_left_fork_guard" class="panel-region" d="M 238 250 L 260 250 L 258 420 L 240 420 Z" fill="#2a2a2a" stroke="#3a3d44" stroke-width=".8"/><ellipse cx="300" cy="170" rx="58" ry="46" fill="url(#bodyGrad)" stroke="#0a0b0d" stroke-width="2"/><ellipse cx="300" cy="170" rx="42" ry="33" fill="#0e0f12" stroke="#1a1c20"/><ellipse cx="295" cy="166" rx="14" ry="9" fill="url(#headlightGrad)" opacity=".8"/><path d="M 220 140 L 240 155 L 255 158" stroke="url(#metalGrad)" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M 380 140 L 360 155 L 345 158" stroke="url(#metalGrad)" stroke-width="8" fill="none" stroke-linecap="round"/><rect x="240" y="130" width="120" height="14" rx="5" fill="url(#bodyGradLit)" stroke="#0a0b0d" stroke-width="1"/><ellipse cx="195" cy="125" rx="24" ry="15" fill="url(#bodyGradLit)" stroke="#0a0b0d" stroke-width="1.5"/><circle cx="190" cy="120" r="5" fill="#fff4c8" opacity=".7"/><ellipse cx="405" cy="125" rx="24" ry="15" fill="url(#bodyGradLit)" stroke="#0a0b0d" stroke-width="1.5"/><circle cx="400" cy="120" r="5" fill="#fff4c8" opacity=".7"/><path d="M 230 200 L 370 200 L 375 250 L 225 250 Z" fill="url(#bodyGradLit)" stroke="#0a0b0d" stroke-width="1"/><path d="M 250 210 L 350 210 L 355 240 L 245 240 Z" fill="#15171b" stroke="#1a1c20" stroke-width=".5"/></svg>`,
+  rear: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" aria-label="CRF250L rear view"><title>CRF250L Rear</title>${SVG_DEFS}<rect width="600" height="600" fill="url(#bgGrad)"/><ellipse cx="300" cy="530" rx="140" ry="14" fill="url(#groundShadow)"/><circle cx="300" cy="420" r="102" fill="url(#tyreGrad)" stroke="#0a0b0d" stroke-width="2"/><circle cx="300" cy="420" r="88" fill="none" stroke="#26282d" stroke-width="11"/><g stroke="#26282d" stroke-width="2.5"><line x1="300" y1="332" x2="300" y2="508"/><line x1="390" y1="420" x2="210" y2="420"/><line x1="365" y1="355" x2="235" y2="485"/><line x1="365" y1="485" x2="235" y2="355"/></g><circle cx="300" cy="420" r="26" fill="url(#hubGrad)" stroke="#1a1c20" stroke-width="2"/><circle cx="300" cy="420" r="10" fill="#0e0f12"/><circle cx="300" cy="420" r="55" fill="none" stroke="#26282d" stroke-width="3" stroke-dasharray="10 5"/><path id="panel_rear_fender_tail" class="panel-region" d="M 200 280 L 400 280 L 430 340 L 420 420 L 180 420 L 170 340 Z" fill="#2a2a2a" stroke="#3a3d44" stroke-width="1.5"/><path d="M 220 200 L 380 200 L 390 250 L 210 250 Z" fill="url(#bodyGradLit)" stroke="#0a0b0d" stroke-width="1"/><path d="M 260 250 L 250 320" stroke="url(#frameGrad)" stroke-width="4" fill="none"/><path d="M 340 250 L 350 320" stroke="url(#frameGrad)" stroke-width="4" fill="none"/><rect x="260" y="190" width="80" height="14" rx="4" fill="url(#bodyGradLit)" stroke="#0a0b0d" stroke-width="1"/><line x1="200" y1="320" x2="300" y2="420" stroke="url(#frameGrad)" stroke-width="4"/><line x1="400" y1="320" x2="300" y2="420" stroke="url(#frameGrad)" stroke-width="4"/><line x1="300" y1="380" x2="300" y2="420" stroke="url(#frameGrad)" stroke-width="14" stroke-linecap="round"/><rect x="295" y="270" width="10" height="90" rx="4" fill="url(#metalGrad)" stroke="#1a1c20"/><path d="M 260 175 L 280 165 L 320 165 L 340 175" stroke="url(#frameGrad)" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="220" cy="440" rx="20" ry="13" fill="url(#taillightGrad)" stroke="#1a0606" stroke-width="1.5"/><ellipse cx="216" cy="436" rx="5" ry="3" fill="#ff9090" opacity=".7"/><ellipse cx="380" cy="440" rx="20" ry="13" fill="url(#taillightGrad)" stroke="#1a0606" stroke-width="1.5"/><ellipse cx="376" cy="436" rx="5" ry="3" fill="#ff9090" opacity=".7"/></svg>`,
+};
+
+// ========== PRESET GENERATORS ==========
+const PRESETS = {
+  race: ()=>{ const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d'); const grd=g.createLinearGradient(0,0,256,256); grd.addColorStop(0,'#e2231a'); grd.addColorStop(.5,'#1a1a1a'); grd.addColorStop(1,'#ffffff'); g.fillStyle=grd; g.fillRect(0,0,256,256); return c.toDataURL(); },
+  rally: ()=>{ const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d'); g.fillStyle='#1a1a1a'; g.fillRect(0,0,256,256); const r1=g.createRadialGradient(77,77,0,77,77,128); r1.addColorStop(0,'#e2231a'); r1.addColorStop(1,'transparent'); g.fillStyle=r1; g.fillRect(0,0,256,256); const r2=g.createRadialGradient(179,153,0,179,153,100); r2.addColorStop(0,'rgba(61,220,132,0.9)'); r2.addColorStop(1,'transparent'); g.fillStyle=r2; g.fillRect(0,0,256,256); return c.toDataURL(); },
+  retro: ()=>{ const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d'); const grd=g.createLinearGradient(0,0,256,256); grd.addColorStop(0,'#c0392b'); grd.addColorStop(.33,'#e67e22'); grd.addColorStop(.66,'#f1c40f'); grd.addColorStop(1,'#c0392b'); g.fillStyle=grd; g.fillRect(0,0,256,256); return c.toDataURL(); },
+  splatter: ()=>{ const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d'); g.fillStyle='#1a1a1a'; g.fillRect(0,0,256,256); const cg=g.createConicGradient(0,128,128); cg.addColorStop(0,'#e2231a'); cg.addColorStop(.05,'transparent'); cg.addColorStop(.15,'#e2231a'); cg.addColorStop(.2,'transparent'); g.fillStyle=cg; g.fillRect(0,0,256,256); return c.toDataURL(); },
+};
+
+// ========== STATE ==========
+let currentAngle = 'side';
+let selectedPanelId = null;
+// Apparel-builder compatible contract:
+//   { imageUrl, scaleMult (fraction 0.4–2.6), rot (deg), panX (% offset), panY (% offset) }
+const decalState = {};
+const SLIDER_FIELDS = [
+  { slider:'scale',  key:'scaleMult', fromSlider: v => v / 100,   toSlider: v => Math.round((v || 1) * 100), suffix:'%' },
+  { slider:'rotate', key:'rot',       fromSlider: v => +v,        toSlider: v => v || 0,                   suffix:'°' },
+  { slider:'across', key:'panX',      fromSlider: v => +v,        toSlider: v => v || 0,                   suffix:''  },
+  { slider:'along',  key:'panY',      fromSlider: v => +v,        toSlider: v => v || 0,                   suffix:''  },
+];
+
+// ========== LOCALSTORAGE BRIDGE ==========
+// Carry the design across index.html and apparel.html so a kit designed here
+// lands on the builder already half-done. 24h expiry.
+const BRIDGE_KEY = 'crf250l.lastKit';
+const BRIDGE_VERSION = 1;
+const BRIDGE_TTL_MS = 24 * 60 * 60 * 1000;
+
+function saveBridge() {
+  const zones = {};
+  for (const [panelId, s] of Object.entries(decalState)) {
+    if (!s || !s.imageUrl) continue;
+    zones[panelId] = {
+      img: s.imageUrl,
+      panX: (s.panX || 0) * 0.2,
+      panY: (s.panY || 0) * 0.2,
+      rot: s.rot || 0,
+      scaleMult: s.scaleMult || 1,
+    };
+  }
+  try {
+    localStorage.setItem(BRIDGE_KEY, JSON.stringify({ v: BRIDGE_VERSION, ts: Date.now(), zones }));
+  } catch (_) {}
+}
+
+function loadBridge() {
+  try {
+    const raw = localStorage.getItem(BRIDGE_KEY);
+    if (!raw) return false;
+    const saved = JSON.parse(raw);
+    if (!saved || saved.v !== BRIDGE_VERSION) return false;
+    if (Date.now() - (saved.ts || 0) > BRIDGE_TTL_MS) return false;
+    let restored = 0;
+    for (const [panelId, d] of Object.entries(saved.zones || {})) {
+      if (!PANELS.find(p => p.id === panelId)) continue;
+      decalState[panelId] = {
+        imageUrl: d.img,
+        scaleMult: typeof d.scaleMult === 'number' ? d.scaleMult : 1,
+        rot:       typeof d.rot       === 'number' ? d.rot       : 0,
+        panX:      typeof d.panX      === 'number' ? d.panX / 0.2 : 0,
+        panY:      typeof d.panY      === 'number' ? d.panY / 0.2 : 0,
+      };
+      restored++;
+    }
+    return restored > 0;
+  } catch (_) { return false; }
+}
+
+// ========== DOM REFS ==========
+const bikeSvgWrap = document.getElementById('bike-svg-wrap');
+const panelGrid = document.getElementById('panel-grid');
+const toast = document.getElementById('toast');
+const previewLabel = document.getElementById('preview-label');
+const selectedName = document.getElementById('selected-name');
+const singleName = document.getElementById('single-name');
+const positionControls = document.getElementById('position-controls');
+const kitwideInput = document.getElementById('kitwide-input');
+const singleInput = document.getElementById('single-input');
+
+// ========== RENDER SVG ==========
+function renderSVG() {
+  bikeSvgWrap.innerHTML = SVGS[currentAngle];
+  bindSVGEvents();
+  rebuildDecalOverlays();
+  updatePreviewLabel();
+}
+
+function bindSVGEvents() {
+  const svg = bikeSvgWrap.querySelector('svg');
+  if (!svg) return;
+  PANELS.forEach(p => {
+    const el = svg.querySelector(`#${p.svgId}`);
+    if (!el) return;
+    el.addEventListener('click', () => selectPanel(p.id));
+    el.addEventListener('mouseenter', () => el.classList.add('active'));
+    el.addEventListener('mouseleave', () => { if (selectedPanelId !== p.id) el.classList.remove('active'); });
+  });
+}
+
+function getActiveSVG() { return bikeSvgWrap.querySelector('svg'); }
+
+// ========== PANEL SELECTION ==========
+function selectPanel(panelId) {
+  selectedPanelId = panelId;
+  buildPanelGrid();
+  highlightRegions();
+  updateSelectedInfo();
+}
+
+function updateSelectedInfo() {
+  const p = PANELS.find(p => p.id === selectedPanelId);
+  if (p) {
+    selectedName.textContent = p.label;
+    singleName.textContent = 'ready for upload';
+    positionControls.style.display = 'block';
+    const state = decalState[selectedPanelId] || {scaleMult:1,rot:0,panX:0,panY:0};
+    SLIDER_FIELDS.forEach(f => {
+      const sliderEl = document.getElementById(f.slider + '-slider');
+      const valEl    = document.getElementById(f.slider + '-val');
+      sliderEl.value = f.toSlider(state[f.key]);
+      valEl.textContent = sliderEl.value + f.suffix;
+    });
+  } else {
+    selectedName.textContent = 'None';
+    singleName.textContent = 'select a panel first';
+    positionControls.style.display = 'none';
+  }
+}
+
+function highlightRegions() {
+  const svg = getActiveSVG();
+  if (!svg) return;
+  PANELS.forEach(p => {
+    const el = svg.querySelector(`#${p.svgId}`);
+    if (!el) return;
+    el.classList.toggle('active', p.id === selectedPanelId);
+    el.classList.toggle('has-decal', !!decalState[p.id]?.imageUrl);
+  });
+}
+
+function buildPanelGrid() {
+  panelGrid.innerHTML = '';
+  PANELS.forEach(p => {
+    const hasDecal = !!decalState[p.id]?.imageUrl;
+    const isVisible = p.bounds[currentAngle] !== null;
+    if (!isVisible) return;
+    const tile = document.createElement('div');
+    tile.className = 'panel-tile' + (p.id === selectedPanelId ? ' active' : '') + (hasDecal ? ' has-decal' : '');
+    tile.tabIndex = 0;
+    tile.dataset.panel = p.id;
+    tile.setAttribute('role', 'option');
+    tile.setAttribute('aria-selected', p.id === selectedPanelId ? 'true' : 'false');
+    tile.innerHTML = `<span class="dot" aria-hidden="true"></span><span class="name">${p.label}</span>${hasDecal ? `<button class="clear" aria-label="Clear ${p.label}">&times;</button>` : ''}`;
+    tile.addEventListener('click', e => { if (e.target.classList.contains('clear')) { clearDecal(p.id); return; } selectPanel(p.id); });
+    tile.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectPanel(p.id); } });
+    panelGrid.appendChild(tile);
+  });
+}
+
+// ========== DECAL OVERLAYS ==========
+function rebuildDecalOverlays() {
+  document.querySelectorAll('.decal-overlay').forEach(el => el.remove());
+  const previewWrap = document.getElementById('preview-wrap');
+  PANELS.forEach(p => {
+    const state = decalState[p.id];
+    const bounds = p.bounds[currentAngle];
+    if (!state?.imageUrl || !bounds) return;
+    const overlay = document.createElement('div');
+    overlay.className = 'decal-overlay';
+    overlay.dataset.panelId = p.id;
+    overlay.style.backgroundImage = `url(${state.imageUrl})`;
+    applyTransform(overlay, bounds, state);
+    previewWrap.appendChild(overlay);
+  });
+  highlightRegions();
+}
+
+function applyTransform(el, bounds, state) {
+  const s = state || {};
+  const scaleMult = typeof s.scaleMult === 'number' ? s.scaleMult : 1;
+  const w = bounds.w * scaleMult;
+  const h = bounds.h * scaleMult;
+  const x = bounds.x - (w - bounds.w) / 2 + (s.panX || 0) * 0.2;
+  const y = bounds.y - (h - bounds.h) / 2 + (s.panY || 0) * 0.2;
+  el.style.left = x + '%';
+  el.style.top = y + '%';
+  el.style.width = w + '%';
+  el.style.height = h + '%';
+  el.style.transform = `rotate(${s.rot || 0}deg)`;
+  el.style.transformOrigin = 'center center';
+}
+
+function updatePreviewLabel() {
+  const visible = PANELS.filter(p => p.bounds[currentAngle] !== null);
+  const filled = visible.filter(p => decalState[p.id]?.imageUrl);
+  previewLabel.textContent = `${currentAngle.charAt(0).toUpperCase() + currentAngle.slice(1)} view \u00b7 ${filled.length}/${visible.length} panels with design`;
+}
+
+// ========== DECAL OPERATIONS ==========
+function applyDecal(panelId, imageUrl) {
+  if (!decalState[panelId]) decalState[panelId] = { scaleMult:1, rot:0, panX:0, panY:0 };
+  decalState[panelId].imageUrl = imageUrl;
+  rebuildDecalOverlays();
+  buildPanelGrid();
+  saveBridge();
+}
+
+function clearDecal(panelId) {
+  if (decalState[panelId]) decalState[panelId].imageUrl = null;
+  rebuildDecalOverlays();
+  buildPanelGrid();
+  showToast(`Cleared ${PANELS.find(p=>p.id===panelId)?.label}`);
+  saveBridge();
+}
+
+function updateSelectedTransform() {
+  if (!selectedPanelId) return;
+  const state = decalState[selectedPanelId];
+  const p = PANELS.find(p => p.id === selectedPanelId);
+  const bounds = p?.bounds[currentAngle];
+  if (!state || !bounds) return;
+  const overlay = document.querySelector(`.decal-overlay[data-panel-id="${selectedPanelId}"]`);
+  if (overlay) applyTransform(overlay, bounds, state);
+}
+
+// ========== SLIDERS ==========
+SLIDER_FIELDS.forEach(f => {
+  const slider = document.getElementById(f.slider + '-slider');
+  const valEl  = document.getElementById(f.slider + '-val');
+  slider.addEventListener('input', () => {
+    if (!selectedPanelId) return;
+    if (!decalState[selectedPanelId]) decalState[selectedPanelId] = {scaleMult:1,rot:0,panX:0,panY:0};
+    decalState[selectedPanelId][f.key] = f.fromSlider(slider.value);
+    valEl.textContent = slider.value + f.suffix;
+    updateSelectedTransform();
+    saveBridge();
+  });
+});
+
+// ========== PRESETS ==========
+document.querySelectorAll('.preset').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const presetId = btn.dataset.preset;
+    const fn = PRESETS[presetId];
+    if (!fn) return;
+    const dataUrl = fn();
+    PANELS.forEach(p => {
+      if (p.bounds[currentAngle]) applyDecal(p.id, dataUrl);
+    });
+    document.querySelectorAll('.preset').forEach(b => b.classList.remove('sel'));
+    btn.classList.add('sel');
+    updatePreviewLabel();
+    showToast(`Applied ${presetId} preset`);
+  });
+});
+
+// ========== FILE UPLOADS ==========
+kitwideInput.addEventListener('change', async e => {
+  const file = e.target.files[0]; if (!file) return;
+  const imageUrl = await readFileAsDataURL(file);
+  PANELS.forEach(p => { if (p.bounds[currentAngle]) applyDecal(p.id, imageUrl); });
+  updatePreviewLabel();
+  showToast('Applied to all panels'); e.target.value = '';
+});
+
+singleInput.addEventListener('change', async e => {
+  const file = e.target.files[0]; if (!file) return;
+  if (!selectedPanelId) { showToast('Select a panel first'); e.target.value = ''; return; }
+  const imageUrl = await readFileAsDataURL(file);
+  applyDecal(selectedPanelId, imageUrl);
+  updatePreviewLabel();
+  const p = PANELS.find(p => p.id === selectedPanelId);
+  showToast(`Applied to ${p?.label}`); e.target.value = '';
+});
+
+document.getElementById('btn-clear-all').addEventListener('click', () => {
+  PANELS.forEach(p => clearDecal(p.id));
+  document.querySelectorAll('.preset').forEach(b => b.classList.remove('sel'));
+  showToast('Cleared all panels');
+});
+
+// ========== ANGLE SWITCHING ==========
+document.querySelectorAll('.angle-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.angle-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentAngle = btn.dataset.angle;
+    renderSVG();
+    buildPanelGrid();
+    updateSelectedInfo();
+  });
+});
+
+// ========== PUBLIC API ==========
+window.applyDecalToPanel = (panelId, imageUrl) => applyDecal(panelId, imageUrl);
+window.applyDecalToAll   = (imageUrl) => PANELS.forEach(p => p.bounds[currentAngle] && applyDecal(p.id, imageUrl));
+window.clearDecal        = (panelId) => clearDecal(panelId);
+window.clearAll          = () => { PANELS.forEach(p => clearDecal(p.id)); document.querySelectorAll('.preset').forEach(b => b.classList.remove('sel')); };
+window.setAngle          = (angle) => {
+  const btn = document.querySelector(`.angle-btn[data-angle="${angle}"]`);
+  if (btn) btn.click();
+};
+
+// ========== UTILS ==========
+function readFileAsDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+// ========== INIT ==========
+const _restoredFromBridge = loadBridge();
+buildPanelGrid();
+renderSVG();
+if (_restoredFromBridge) {
+  rebuildDecalOverlays();
+  buildPanelGrid();
+  showToast('Restored your last design');
+} else {
+  showToast('Click a panel, then upload your design');
+}
+</script>
+</body>
+</html>
