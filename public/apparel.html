@@ -976,15 +976,13 @@ $("submit").addEventListener("click", async ()=>{
     }
 
     const payload = {
-      garment: g.name,
+      garment_key: $("garment").value,
       club_name: $("f-club").value.trim() || null,
       customer_name: $("f-name").value.trim(),
       customer_email: $("f-email").value.trim(),
       notes: $("f-notes").value.trim() || null,
       zones: zonesOut,
       roster: state.roster.map(r => ({ name: r.name.trim(), number: r.number, size: r.size, qty: r.qty })),
-      unit_count: n,
-      shipping_address: null,
     };
 
     // Price, order ID and claim tokens are generated server-side. The client
@@ -1006,7 +1004,7 @@ $("submit").addEventListener("click", async ()=>{
     c.className = "confirm";
     c.innerHTML = `<div class="eyebrow" style="margin-top:16px;">Order received</div>`
       + `<div class="id">${escapeHTML(orderId)}</div>`
-      + `<p class="hint">${n} garment${n===1?"":"s"} at ${money(each)} each &mdash; <b>${money(each*n)}</b> (about ${usd(total)}).</p>`
+      + `<p class="hint">${n} garment${n===1?"":"s"} at ${money(each)} each &mdash; <b>${money(total)}</b> (about ${usd(total)}).</p>`
       + `<p class="hint" style="margin-top:8px;">We check your artwork at print size before anything is produced. <b>You pay after approval, not before.</b></p>`
       + `<p class="hint" style="margin-top:8px;">${notificationSent ? "A confirmation email has been sent." : "Email confirmation is not available yet. Keep this approval link."}</p>`
       + `<p class="hint" style="margin-top:10px;">Approve it here. <b>Keep this link</b> &mdash; it is the only way back to it:</p>`
