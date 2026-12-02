@@ -1,0 +1,19 @@
+project_id = "ohcclvcjdbftlnyrrzvt"
+
+[functions.create-kit-order]
+verify_jwt = false
+
+[functions.create-apparel-order]
+verify_jwt = false
+
+[functions.apparel-notify]
+verify_jwt = false
+
+[functions.apparel-approval]
+verify_jwt = false
+
+[functions.admin-orders]
+verify_jwt = false
+
+[functions.kit-download]
+verify_jwt = false
