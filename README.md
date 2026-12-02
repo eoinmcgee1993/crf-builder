@@ -14,19 +14,21 @@ The live storefront is still the plain HTML site in `public/`:
 
 The Next.js app in `app/` is the rebuild, not yet the customer-facing implementation. `next.config.mjs` keeps the existing static routes working during the gradual migration. Do not replace the static storefront wholesale.
 
-## Order and payment security
+## Backend and order security
 
-The browser contains only the Supabase publishable key. It must not write directly to order tables.
+The canonical Supabase functions and migrations live in the `eoinmcgee1993/Content-creation-` repository under `supabase/`. That repository is the source of truth for the shared Supabase project. Do not duplicate backend migrations in this storefront repository.
 
-- Graphics kit orders go through `create-kit-order`. The function validates the SVG, creates the download token, saves the order and stores the file.
-- Apparel orders go through `create-apparel-order`. The function validates the order and calculates THB pricing server-side.
-- `apparel-notify` is internal-only. It must never become a public email relay.
+The browser uses only the Supabase publishable key:
+
+- Graphics kit orders call `create-kit-order`. The function validates the SVG, creates the download token, saves the order and stores the file.
+- Apparel orders call `create-apparel-order`. The function validates the roster and calculates THB pricing server-side.
+- `apparel-notify` is internal-only and is called by the server-side order function.
 - `apparel-approval` accepts a customer action only when the order ID and UUID approval token match.
 - `kit-download` releases an SVG only after payment is confirmed and the download token matches.
 - `admin-orders` is operator-only and must keep the operator key server-side.
-- Anonymous users must not have SELECT, UPDATE or DELETE access to order tables. Direct anonymous INSERT is being removed after the server-side order functions and storefront changes are live.
+- `stripe-webhook` accepts only the configured live $39 USD CRF graphics-kit Payment Link, exact amount and currency, and a matching unpaid digital order.
 
-The CRF Supabase functions and migrations are in `supabase/`. This is a product-specific source folder for the shared Supabase project `ohcclvcjdbftlnyrrzvt`; do not change unrelated product schemas or functions from this repository.
+The anonymous browser must not have SELECT, UPDATE or DELETE access to order tables. Anonymous INSERT is being removed from the order and artwork tables after this storefront update is live. The ECU lead form is a separate public lead-capture path.
 
 ## Customer URLs that must remain stable
 
@@ -43,12 +45,13 @@ pnpm run lint
 pnpm run build
 ```
 
-The static check parses inline JavaScript in the published HTML pages without executing it. Edge Function type-checks run in GitHub Actions with Deno.
+The static check parses inline JavaScript in the published HTML pages without executing it. GitHub Actions also builds the Next.js rebuild.
 
 ## Release blockers
 
 - Privacy and terms pages are not yet published. Do not scale paid traffic or treat the storefront as legally launch-complete until the business details, privacy disclosures, delivery terms, cancellation/refund policy and applicable Thai/consumer requirements have been completed and reviewed.
 - Email notifications depend on a verified sending domain and configured provider credentials. The approval link remains visible on screen even when email delivery is unavailable.
 - Physical shipping details are not currently collected by the apparel form. Confirm the fulfilment process before accepting orders that require delivery.
+- The Stripe checkout currently displays the connected Stripe account's merchant identity, which is not yet aligned with the CRF Garage storefront brand. Confirm the trading name before scaling sales.
 
 Every merge to `main` can trigger production deployment. Use preview branches and review the deployment target before merging.
