@@ -1,61 +1,54 @@
-# crf-builder
+# CRF Builder
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [v0](https://v0.app).
+CRF Builder contains the customer-facing CRF250L/300L graphics kit and custom racewear storefront, plus the Next.js rebuild.
 
-## Two things live here at once
+## What customers use today
 
-The CRF250L/300L storefront customers actually use is **plain HTML in
-`public/`** — six pages, no build step, talking straight to Supabase. That is
-the live site. The Next app around it is the **rebuild**, and it is not serving
-anything customer-facing yet.
+The live storefront is still the plain HTML site in `public/`:
 
-`next.config.mjs` holds `beforeFiles` rewrites so the storefront keeps the URLs
-it already has: `/`, `/apparel`, `/ecu`, `/mods`, `/approve`, `/desk`. The `/`
-rewrite is what stops `app/page.tsx` taking the home page.
+- `index.html`: graphics kit builder and digital kit checkout
+- `apparel.html`: custom racewear order builder
+- `approve.html`: customer artwork approval and change requests
+- `desk.html`: unlinked operator order desk, protected by an operator key and marked noindex
+- `ecu.html`, `mods.html`, `sprockets.html`: supporting product pages
 
-**To cut a page over:** build it in the app router, remove its entry from
-`STATIC_PAGES` in `next.config.mjs`, and delete its file from `public/`. One
-page at a time — nothing else has to move and the other five keep working.
+The Next.js app in `app/` is the rebuild, not yet the customer-facing implementation. `next.config.mjs` keeps the existing static routes working during the gradual migration. Do not replace the static storefront wholesale.
 
-Two things to know before touching the storefront pages:
+## Order and payment security
 
-- **`/approve` links are handed to customers and are the only way back to an
-  approval page.** `approve.html` must keep answering at both `/approve` and
-  `/approve.html` until every outstanding order is finished.
-- **Never add a `SELECT` grant for `anon`.** The browser may `INSERT` and
-  nothing else; reads belong in a Supabase Edge Function under the service-role
-  key. Architecture notes are in the `Content-creation-` repo under `docs/crf/`.
+The browser contains only the Supabase publishable key. It must not write directly to order tables.
 
-The legal pages (`privacy.html`, `terms.html`) are deliberately **not** here.
-They are unfinished, and are kept outside any publish root so no host can serve
-them by accident — see `docs/crf/legal-drafts/` in that same repo.
+- Graphics kit orders go through `create-kit-order`. The function validates the SVG, creates the download token, saves the order and stores the file.
+- Apparel orders go through `create-apparel-order`. The function validates the order and calculates THB pricing server-side.
+- `apparel-notify` is internal-only. It must never become a public email relay.
+- `apparel-approval` accepts a customer action only when the order ID and UUID approval token match.
+- `kit-download` releases an SVG only after payment is confirmed and the download token matches.
+- `admin-orders` is operator-only and must keep the operator key server-side.
+- Anonymous users must not have SELECT, UPDATE or DELETE access to order tables. Direct anonymous INSERT is being removed after the server-side order functions and storefront changes are live.
 
-## Built with v0
+The CRF Supabase functions and migrations are in `supabase/`. This is a product-specific source folder for the shared Supabase project `ohcclvcjdbftlnyrrzvt`; do not change unrelated product schemas or functions from this repository.
 
-This repository is linked to a [v0](https://v0.app) project. You can continue developing by visiting the link below -- start new chats to make changes, and v0 will push commits directly to this repo. Every merge to `main` will automatically deploy.
+## Customer URLs that must remain stable
 
-[Continue working on v0 →](https://v0.app/chat/projects/prj_tQM0mvBRI5KxoyXpectjex2QW3wD)
+Approval links are sent to customers. Keep both `/approve` and `/approve.html` working until every outstanding approval has been completed. Migrate one page at a time and preserve old links.
 
-## Getting Started
+## Local development and checks
 
-First, run the development server:
+Use Node 22 and pnpm 10.33.0:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
+pnpm install --frozen-lockfile
+pnpm run check:static
+pnpm run lint
+pnpm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The static check parses inline JavaScript in the published HTML pages without executing it. Edge Function type-checks run in GitHub Actions with Deno.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Release blockers
 
-## Learn More
+- Privacy and terms pages are not yet published. Do not scale paid traffic or treat the storefront as legally launch-complete until the business details, privacy disclosures, delivery terms, cancellation/refund policy and applicable Thai/consumer requirements have been completed and reviewed.
+- Email notifications depend on a verified sending domain and configured provider credentials. The approval link remains visible on screen even when email delivery is unavailable.
+- Physical shipping details are not currently collected by the apparel form. Confirm the fulfilment process before accepting orders that require delivery.
 
-To learn more, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-- [v0 Documentation](https://v0.app/docs) - learn about v0 and how to use it.
+Every merge to `main` can trigger production deployment. Use preview branches and review the deployment target before merging.
