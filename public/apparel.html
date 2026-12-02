@@ -262,18 +262,11 @@ footer{margin-top:38px;font-size:12px;color:var(--text-dim);text-align:center;}
 // The order id and both tokens are minted here rather than server-side. That is
 // deliberate for now: create-apparel-order and migration 003 move it to the
 // server, and those two must ship in the same release as this page, because 003
-// revokes the INSERT the request below depends on. Shipping any one of the three
-// alone takes racewear ordering down. Until they go out together this stays on
-// PostgREST.
-//
-// What makes that safe in the meantime is that the browser cannot declare an
-// order paid or approved. A BEFORE INSERT trigger overwrites payment_status,
-// artwork_status, both Stripe columns and every timestamp on the way in, so the
-// worst a crafted insert produces is a junk order sitting unpaid in the queue.
+// Order creation is handled by the server-side Edge Function. The browser
+// carries only the publishable key and cannot set payment, approval or price fields.
 const SUPABASE_URL = "https://ohcclvcjdbftlnyrrzvt.supabase.co";
 const SUPABASE_KEY = "sb_publishable_-u9yj16rZFqBZoQBkeLAQA_HTFbTtOf";
-const ORDERS_URL = SUPABASE_URL + "/rest/v1/crf_apparel_orders";
-const NOTIFY_FN = SUPABASE_URL + "/functions/v1/apparel-notify";
+const CREATE_APPAREL_ORDER_FN = SUPABASE_URL + "/functions/v1/create-apparel-order";
 
 // ── Catalogue ───────────────────────────────────────────────────────────────
 // Quantity tiers are real and shown live. Thrila advertises "the more you buy
@@ -921,28 +914,28 @@ function refreshSubmit(){
   btn.disabled = !!blocked;
   const n = unitCount();
   const each = unitPrice(garment(), n);
-  btn.textContent = blocked || `Order ${n} garment${n===1?"":"s"} \u2014 ${money(each*n)}`;
+  btn.textContent = blocked || `Order ${n} garment${n===1?"":"s"} \u2014 ${money(total)}`;
 }
 
-async function saveApparelOrder(rec){
-  const res = await fetch(ORDERS_URL, {
-    method:"POST",
-    headers:{
-      "Content-Type":"application/json",
+async function createApparelOrder(payload){
+  const res = await fetch(CREATE_APPAREL_ORDER_FN, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
       "apikey": SUPABASE_KEY,
-      "Authorization":"Bearer " + SUPABASE_KEY,
-      // return=minimal, not return=representation. anon has no SELECT, so
-      // asking for the row back is refused with a 401 and a saved order then
-      // reports itself as a failure.
-      "Prefer":"return=minimal",
+      "Authorization": "Bearer " + SUPABASE_KEY,
     },
-    body: JSON.stringify(rec),
+    body: JSON.stringify(payload),
   });
   if(!res.ok){
     const detail = await res.text().catch(()=> "");
-    throw new Error("Order could not be saved (" + res.status + ") " + detail.slice(0,200));
+    throw new Error("Order could not be saved (" + res.status + ") " + detail.slice(0, 180));
   }
-  return true;
+  const created = await res.json();
+  if(!created.order_id || !created.approval_token || !Number.isFinite(Number(created.total_cents))) {
+    throw new Error("The server returned an invalid order record.");
+  }
+  return created;
 }
 
 $("submit").addEventListener("click", async ()=>{
@@ -953,7 +946,8 @@ $("submit").addEventListener("click", async ()=>{
   try{
     const g = garment();
     const n = unitCount();
-    const each = unitPrice(g, n);
+    let each = unitPrice(g, n);
+    let total = each * n;
     const zonesOut = {};
     for(const [zid, a] of Object.entries(state.art)){
       const z = zonesFor().find(x => x.id === zid);
@@ -981,58 +975,40 @@ $("submit").addEventListener("click", async ()=>{
       };
     }
 
-    // Same shape migration 003 mints server-side, so the id format does not
-    // change when order creation moves to the server. Random rather than a
-    // timestamp: a time-derived id is enumerable, and one order tells you
-    // roughly how to guess the neighbouring ones.
-    const orderId = "CRFA-" + crypto.randomUUID().replace(/-/g, "").toUpperCase();
-    // The customer's own secret. It is what lets them open their approval page
-    // later; the approval endpoint will not act without the matching pair.
-    const approvalToken = crypto.randomUUID();
-
-    await saveApparelOrder({
-      id: orderId,
+    const payload = {
       garment: g.name,
       club_name: $("f-club").value.trim() || null,
       customer_name: $("f-name").value.trim(),
       customer_email: $("f-email").value.trim(),
       notes: $("f-notes").value.trim() || null,
       zones: zonesOut,
-      roster: state.roster.map(r => ({ name:r.name.trim(), number:r.number, size:r.size, qty:r.qty })),
+      roster: state.roster.map(r => ({ name: r.name.trim(), number: r.number, size: r.size, qty: r.qty })),
       unit_count: n,
-      unit_price_cents: each,
-      total_cents: each * n,
-      currency: CURRENCY,
-      fx_usd_per_thb: THB_PER_USD,
-      download_token: crypto.randomUUID(),
-      approval_token: approvalToken,
-    });
+      shipping_address: null,
+    };
+
+    // Price, order ID and claim tokens are generated server-side. The client
+    // estimate above is only for the live quote shown before submission.
+    const created = await createApparelOrder(payload);
+    const orderId = created.order_id;
+    const approvalToken = created.approval_token;
+    each = Number(created.unit_price_cents);
+    total = Number(created.total_cents);
+    const notificationSent = created.notification_sent === true;
 
     const approveUrl = new URL("approve.html", location.href).href
       + "?order=" + encodeURIComponent(orderId) + "&token=" + approvalToken;
 
-    // Ask the server to email the approval link. Deliberately not awaited and
-    // deliberately silent: the order is already saved and the link is on
-    // screen below, so a mail failure must not read as a failed order. Until
-    // a sending domain exists the function replies "not_configured" and sends
-    // nothing.
-    fetch(NOTIFY_FN, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ order_id: orderId, token: approvalToken }),
-    }).catch(()=>{});
+    // The order function sends the notification server-side. The approval URL
+    // remains visible below even when the mail provider is not configured.
 
     const c = document.createElement("div");
     c.className = "confirm";
     c.innerHTML = `<div class="eyebrow" style="margin-top:16px;">Order received</div>`
       + `<div class="id">${escapeHTML(orderId)}</div>`
-      + `<p class="hint">${n} garment${n===1?"":"s"} at ${money(each)} each &mdash; <b>${money(each*n)}</b> (about ${usd(each*n)}).</p>`
+      + `<p class="hint">${n} garment${n===1?"":"s"} at ${money(each)} each &mdash; <b>${money(each*n)}</b> (about ${usd(total)}).</p>`
       + `<p class="hint" style="margin-top:8px;">We check your artwork at print size before anything is produced. <b>You pay after approval, not before.</b></p>`
-      // No promise of an email here. apparel-notify is called below, but it
-      // sends nothing until a verified sending domain exists, and until then
-      // this link on screen is genuinely the only way back to the approval
-      // page. Telling someone to watch their inbox for mail that cannot be
-      // sent is how an order gets abandoned.
+      + `<p class="hint" style="margin-top:8px;">${notificationSent ? "A confirmation email has been sent." : "Email confirmation is not available yet. Keep this approval link."}</p>`
       + `<p class="hint" style="margin-top:10px;">Approve it here. <b>Keep this link</b> &mdash; it is the only way back to it:</p>`
       + `<p style="margin-top:4px;word-break:break-all;"><a id="approve-link" href="${approveUrl}">${escapeHTML(approveUrl)}</a></p>`;
     $("confirm-area").innerHTML = "";
