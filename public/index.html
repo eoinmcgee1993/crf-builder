@@ -445,8 +445,9 @@ const PATHS = ["M82123.7 16603.29c0,0 835.08,-161.8 974.84,-751.49 139.73,-589.6
 // The ids are stored on orders, so they stay. The labels were checked by laying
 // the cut lines over photographs of a real CRF250L: the group with id
 // "left-shroud" only fits the right hand side of the bike, and path 12 is the
-// headlight mask.
-const ZONES = [{"id": "front-fender", "label": "Headlight Mask", "idxs": [12]}, {"id": "left-shroud", "label": "Right Side Panels", "idxs": [15, 8, 0, 2, 1]}, {"id": "right-shroud", "label": "Left Side Panels", "idxs": [4, 3, 5, 6, 7]}, {"id": "rear-fender", "label": "Front Fender and Tail", "idxs": [10, 11]}, {"id": "left-fork-guard", "label": "Left Fork Guard", "idxs": [13]}, {"id": "right-fork-guard", "label": "Right Fork Guard", "idxs": [14]}];
+// headlight mask. Path 14 is the left fork guard: its cutouts sit where the brake
+// hose is clamped.
+const ZONES = [{"id": "front-fender", "label": "Headlight Mask", "idxs": [12]}, {"id": "left-shroud", "label": "Right Side Panels", "idxs": [15, 8, 0, 2, 1]}, {"id": "right-shroud", "label": "Left Side Panels", "idxs": [4, 3, 5, 6, 7]}, {"id": "rear-fender", "label": "Front Fender and Tail", "idxs": [10, 11]}, {"id": "left-fork-guard", "label": "Right Fork Guard", "idxs": [13]}, {"id": "right-fork-guard", "label": "Left Fork Guard", "idxs": [14]}];
 
 // ── Order storage (server-side) ────────────────────────────────────────────
 // The browser has only the publishable key. The Edge Function validates the
@@ -1725,14 +1726,20 @@ async function submitOrder(){
   btn.textContent = 'Submitting\u2026';
 
   try{
-    const zonesOut = {};
-    for(const [zoneId, d] of Object.entries(state.designs)){
-      const thumb = await downscale(d.img, 240, 0.5);   // six of these must stay under 100,000 characters
-      zonesOut[zoneId] = {
-        label: zoneLabel(zoneId),
-        thumb: thumb.url,
-        placement: {panX: d.panX, panY: d.panY, rot: d.rot, scaleMult: d.scaleMult},
-      };
+    // The service takes 100,000 characters of zone data in total, so the
+    // thumbnails get smaller together until they fit.
+    let zonesOut;
+    for(let dim = 240, q = 0.5; ; dim = Math.round(dim * 0.8), q = Math.max(0.35, q - 0.05)){
+      zonesOut = {};
+      for(const [zoneId, d] of Object.entries(state.designs)){
+        const thumb = await downscale(d.img, dim, q);
+        zonesOut[zoneId] = {
+          label: zoneLabel(zoneId),
+          thumb: thumb.url,
+          placement: {panX: d.panX, panY: d.panY, rot: d.rot, scaleMult: d.scaleMult},
+        };
+      }
+      if(JSON.stringify(zonesOut).length < 95000 || dim < 60) break;
     }
     const orderId = "CRF-" + crypto.randomUUID().toUpperCase();
     const record = {

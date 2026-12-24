@@ -177,7 +177,7 @@ class Rec{constructor(){this.s='';this.d='';this.globalAlpha=1;this.lineWidth=1}
  stroke(){this.s+=`<path d="${this.d}" fill="none" stroke="${this.strokeStyle}" stroke-width="${this.n(this.lineWidth)}"${this.a()}/>`}}
 const mx=m=>`matrix(${m.map(v=>+v.toPrecision(7)).join(' ')})`,use=id=>`<use href="#${id}" xlink:href="#${id}"/>`;
 function layerImage(l,max){const[w,h]=box(l),k=Math.min(max/Math.max(w,h),l.t==='img'&&imgs[l.id]?imgs[l.id].width/w:99),c=el('canvas',{width:Math.max(1,Math.round(w*k)),height:Math.max(1,Math.round(h*k))}),x=c.getContext('2d');x.scale(k,k);x.translate(w/2,h/2);drawLayer(x,{...l,x:0,y:0,r:0,o:1},false);
- let clear=l.t!=='img';if(!clear){const d=x.getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4*97)if(d[i]<250){clear=true;break}}
+ let clear=l.t!=='img';if(!clear){const d=x.getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4)if(d[i]<250){clear=true;break}}
  return`<image id="sl${l.id}" x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" preserveAspectRatio="none" xlink:href="${clear?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.86)}"/>`}
 function kit(){const rec=new Rec();if(PRE[S.design])DRAW[S.design](rec,S.pal);let defs=`<g id="sd">${rec.s}</g>`,room=1.3e6-defs.length;const live=S.layers.filter(l=>l.t!=='img'||imgs[l.id]);
  for(const l of live){let m=l.t==='img'?2048:1400,s;do{s=layerImage(l,m);m*=.82}while(s.length>room/live.length&&m>300);defs+=s}
