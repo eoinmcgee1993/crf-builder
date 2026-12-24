@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 
-// The six storefront pages are plain HTML in public/ and are the live site.
+// The storefront pages are plain HTML in public/ and are the live site.
 // The Next app around them is the rebuild, page by page, and is not serving
 // anything customer-facing yet.
 //
@@ -12,7 +12,7 @@
 //
 // To cut a page over: build it in the app router, delete its line here, and
 // delete its file from public/. One page at a time, and nothing else moves.
-const STATIC_PAGES = ["apparel", "ecu", "mods", "approve", "desk", "sprockets"];
+const STATIC_PAGES = ["apparel", "ecu", "mods", "approve", "desk", "sprockets", "studio"];
 
 const nextConfig = {
   images: {
