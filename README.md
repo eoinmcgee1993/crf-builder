@@ -7,6 +7,7 @@ CRF Builder contains the customer-facing CRF250L/300L graphics kit and custom ra
 The live storefront is still the plain HTML site in `public/`:
 
 - `index.html`: graphics kit builder and digital kit checkout
+- `studio.html`: decal studio on photographs of a real bike; "Order this kit" hands a vector kit to `index.html#studio` (shared drawing code in `public/bike/engine.js`)
 - `apparel.html`: custom racewear order builder
 - `approve.html`: customer artwork approval and change requests
 - `desk.html`: unlinked operator order desk, protected by an operator key and marked noindex
