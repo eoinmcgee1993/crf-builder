@@ -39,24 +39,78 @@ void main(){vec2 p=v*vec2(2400.,1500.);vec3 c=texture(P,v).rgb;vec3 a=texture(M0
  o=vec4(c,1.);}`;
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 
+// base: folder of the pictures, or a function (side, name) -> address.
+const under={R:[1120,1130],L:[1190,1200]},NAMES=['photo','m0','m1','m2','m3','m4','m5'];
+const pics=(base,v)=>Promise.all(NAMES.map(n=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>no(Error('picture'));i.src=typeof base==='function'?base(v,n):base+v+'_'+n+'.webp'})));
+function paintAtlas(ac,o,f){ac.setTransform(1,0,0,1,0,0);ac.clearRect(0,0,T*f,T*f);
+ for(const k of Z){const[x,y,w,h]=rect[k],[p,q]=cell[k];ac.save();ac.beginPath();ac.rect((p-1)*f,(q-1)*f,(w*sc+2)*f,(h*sc+2)*f);ac.clip();ac.translate(p*f,q*f);ac.scale(sc*f,sc*f);ac.translate(-x,-y);o.paint(ac,k,o.side==='L');ac.restore()}}
+
+// WebGL 2 when the browser has it, plain canvas when it does not: many in app
+// browsers on phones have none. The trial runs on a spare canvas, because a
+// canvas that has once held a WebGL context can never be used for 2D.
 function create(cv,base){
+ let ok=false;try{if(sessionStorage.getItem('bike-soft'))return soft(cv,base)}catch{}
+ try{const t=document.createElement('canvas');t.width=t.height=8;const e=hard(t,base);ok=!!e;if(e)e.end()}catch(e){console.warn(e)}
+ if(ok)try{const e=hard(cv,base);if(e){cv.addEventListener('webglcontextlost',()=>{try{sessionStorage.setItem('bike-soft','1')}catch{}});return e}}catch(e){console.warn(e);return null}
+ return soft(cv,base);
+}
+function hard(cv,base){
  const gl=cv.getContext('webgl2',{preserveDrawingBuffer:true,antialias:false});if(!gl)return null;
  const atlas=Object.assign(document.createElement('canvas'),{width:T,height:T}),ac=atlas.getContext('2d'),tex={R:[],L:[]},ready={},U={};
  const sh=(t,x)=>{const h=gl.createShader(t);gl.shaderSource(h,x);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));return h};
  const mk=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const[a,b]of[['WRAP_S','CLAMP_TO_EDGE'],['WRAP_T','CLAMP_TO_EDGE'],['MIN_FILTER','LINEAR'],['MAG_FILTER','LINEAR']])gl.texParameteri(gl.TEXTURE_2D,gl['TEXTURE_'+a],gl[b]);return t};
  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error('link');gl.useProgram(pr);gl.bindVertexArray(gl.createVertexArray());
  const u=n=>U[n]??=gl.getUniformLocation(pr,n);['P','M0','M1','M2','M3','M4','M5','A'].forEach((n,i)=>gl.uniform1i(u(n),i));const atex=mk();
- const load=v=>ready[v]??=Promise.all(['photo','m0','m1','m2','m3','m4','m5'].map(n=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>no(Error('picture'));i.src=base+v+'_'+n+'.webp'}))).then(a=>{gl.activeTexture(gl.TEXTURE7);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);tex[v]=a.map(i=>{const t=mk();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB8,gl.RGB,gl.UNSIGNED_BYTE,i);return t})}).catch(e=>{delete ready[v];throw e});
+ const load=v=>ready[v]??=pics(base,v).then(a=>{gl.activeTexture(gl.TEXTURE7);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);tex[v]=a.map(i=>{const t=mk();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB8,gl.RGB,gl.UNSIGNED_BYTE,i);return t})}).catch(e=>{delete ready[v];throw e});
  // o: {side, light, fin, glow, parts, paint(ctx, zone, isLeft)}. paint draws in side space.
  function draw(o,repaint){const v=o.side;if(!tex[v].length)return false;
-  if(repaint!==false){ac.setTransform(1,0,0,1,0,0);ac.clearRect(0,0,T,T);
-   for(const k of Z){const[x,y,w,h]=rect[k],[p,q]=cell[k];ac.save();ac.beginPath();ac.rect(p-1,q-1,w*sc+2,h*sc+2);ac.clip();ac.translate(p,q);ac.scale(sc,sc);ac.translate(-x,-y);o.paint(ac,k,v==='L');ac.restore()}
+  if(repaint!==false){paintAtlas(ac,o,1);
    gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,atex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas)}
   tex[v].forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)});gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,atex);
   const C=[],X=[],Y=[];for(const k of Z){C.push(cell[k][0]-rect[k][0]*sc,cell[k][1]-rect[k][1]*sc,sc,0);const m=v==='L'?frL[k]:ID;X.push(m[0],m[2],m[4]);Y.push(m[1],m[3],m[5])}
   gl.uniform4fv(u('C'),C);gl.uniform3fv(u('X'),X);gl.uniform3fv(u('Y'),Y);const parts=o.parts||{};for(const k of['seat','rim','guard'])gl.uniform4f(u(k),...(parts[k]?[...rgb(parts[k]),1]:[0,0,0,0]));
-  gl.uniform3f(u('glow'),...rgb(o.glow||'#8a2bff'));gl.uniform1i(u('light'),o.light||0);gl.uniform1i(u('fin'),o.fin||0);gl.uniform2f(u('under'),...(v==='R'?[1120,1130]:[1190,1200]));gl.viewport(0,0,W,H);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return true}
- return{load,draw,has:v=>tex[v].length>0};
+  gl.uniform3f(u('glow'),...rgb(o.glow||'#8a2bff'));gl.uniform1i(u('light'),o.light||0);gl.uniform1i(u('fin'),o.fin||0);gl.uniform2f(u('under'),...under[v]);gl.viewport(0,0,W,H);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return true}
+ return{load,draw,has:v=>tex[v].length>0,end:()=>gl.getExtension('WEBGL_lose_context')?.loseContext()};
+}
+
+// The same picture without WebGL. Every step below repeats the shader above, so
+// change them together. Only the panels are worked out again while artwork
+// moves; the rest of the picture is kept.
+function soft(cv,base){
+ const g=cv.getContext('2d');if(!g)return null;
+ const img={},ready={},sets={},st=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+ const load=v=>ready[v]??=pics(base,v).then(a=>{img[v]=a}).catch(e=>{delete ready[v];throw e});
+ // Pixels of one side at one size.
+ function build(v,w){const h=w*H/W,c=Object.assign(document.createElement('canvas'),{width:w,height:h}),x=c.getContext('2d',{willReadFrequently:true}),n=w*h,d=img[v].map(i=>{x.drawImage(i,0,0,w,h);return x.getImageData(0,0,w,h).data});
+  const zone=[],rest=[];for(let i=0;i<n;i++){const q=i*4;let on=0;for(let k=0;k<10&&!on;k++)on=d[1+(k/3|0)][q+k%3]>1;(on?zone:rest).push(i)}
+  return{w,h,d,c,x,out:x.createImageData(w,h),zone:Uint32Array.from(zone),rest:Uint32Array.from(rest),key:''}}
+ function shade(s,list,o,A,f){const{w,h,d,out}=s,[P,M0,M1,M2,M3,M4,M5]=d,v=o.side,u=under[v],px=W/w,light=o.light||0,fin=o.fin||0,G=rgb(o.glow||'#8a2bff'),pt=o.parts||{},E=light===1?[.16,.17]:[.05,.07],O=out.data;
+  const tints=[['seat',M3,1,.52],['rim',M3,2,.24],['guard',M4,0,.60]].filter(t=>pt[t[0]]).map(t=>[rgb(pt[t[0]]),t[1],t[2],t[3]]),aw=T*f,masks=[M0,M0,M0,M1,M1,M1,M2,M2,M2,M3],zs=Z.map(k=>[cell[k][0]-rect[k][0]*sc,cell[k][1]-rect[k][1]*sc,v==='L'?frL[k]:ID]);
+  for(let z=0;z<list.length;z++){const i=list[z],q=i*4,X=(i%w+.5)*px,Y=((i/w|0)+.5)*px;let R=P[q]/255,V=P[q+1]/255,B=P[q+2]/255;
+   for(const[t,M,c,ref]of tints){const m=M[q+c]/255;if(m>.004){const l=(R*.3+V*.59+B*.11)/ref,a=Math.min(l,1.5),b=Math.max(l-1.25,0)*.12+.02*l;R+=(t[0]*a+b-R)*m;V+=(t[1]*a+b-V)*m;B+=(t[2]*a+b-B)*m}}
+   if(A){const sh=M5[q]/255*1.4,sp=M4[q+2]/255;
+    for(let k=0;k<10;k++){const m=masks[k][q+k%3]/255;if(m<=.004)continue;const[cx,cy,F]=zs[k],sx=F[0]*X+F[2]*Y+F[4],sy=F[1]*X+F[3]*Y+F[5];
+     const tx=Math.min(aw-2,Math.max(0,(cx+sx*sc)*f-.5)),ty=Math.min(aw-2,Math.max(0,(cy+sy*sc)*f-.5)),x0=tx|0,y0=ty|0,fx=tx-x0,fy=ty-y0,a=(y0*aw+x0)*4,b=a+aw*4,w0=(1-fx)*(1-fy)*A[a+3],w1=fx*(1-fy)*A[a+7],w2=(1-fx)*fy*A[b+3],w3=fx*fy*A[b+7],t=(w0+w1+w2+w3)/255;
+     let r=(A[a]*w0+A[a+4]*w1+A[b]*w2+A[b+4]*w3)/65025,e=(A[a+1]*w0+A[a+5]*w1+A[b+1]*w2+A[b+5]*w3)/65025,l=(A[a+2]*w0+A[a+6]*w1+A[b+2]*w2+A[b+6]*w3)/65025,S=sh,K=sp;
+     if(fin===1){S=1+(sh-1)*.8;K=0;r=r*.93+.02*t;e=e*.93+.02*t;l=l*.93+.02*t}
+     else if(fin===2){const H0=sx*.0032+sy*.0051+sh*1.7+.25*Math.sin(sx*.011+sy*.004),c0=.5+.5*Math.cos(6.2832*H0),c1=.5+.5*Math.cos(6.2832*(H0+.33)),c2=.5+.5*Math.cos(6.2832*(H0+.67));r=r*(.55+.8*c0)+c0*.16*t;e=e*(.55+.8*c1)+c1*.16*t;l=l*(.55+.8*c2)+c2*.16*t}
+     S*=.94;K*=.42*t;R+=(r*S+K-R*t)*m;V+=(e*S+K-V*t)*m;B+=(l*S+K-B*t)*m}}
+   const gr=M4[q+1]/255;
+   if(gr>0||light===2){const wx=(X-1150)/1300,wy=(Y-820)/860,L=Math.sqrt(wx*wx+wy*wy);let D0=0,D1=0,D2=0;
+    if(light<2){const a=light?1-st(.5,1.25,L):1-st(.35,1.05,L),k=(light?1.12:.42)*a,b=1-a;D0=.071*b+R*k;D1=.067*b+V*k;D2=.075*b+B*k;R+=(D0-R)*gr;V+=(D1-V)*gr;B+=(D2-B)*gr}
+    else{const a=1-st(.35,1.05,L),b=(1-a)*.6,nx=(X-u[0])/560,ny=(Y-u[1])/150,n=nx*nx+ny*ny,q0=(R*.3+V*.59+B*.11)*(Math.exp(-n)*1.7+.35*Math.exp(-n*.2025)),lo=st(u[1]-700,u[1]-60,Y),k=lo*.9,j=lo*.035,ka=.84-.28*lo,kb=.84-.3*lo,kc=.94-.28*lo;
+     D0=.071*b+R*.1*a+q0*G[0];D1=.067*b+V*.1*a+q0*G[1];D2=.075*b+B*.1*a+q0*G[2];
+     const r=R*(ka+G[0]*k)+G[0]*j,e=V*(kb+G[1]*k)+G[1]*j,l=B*(kc+G[2]*k)+G[2]*j;R=r+(D0-r)*gr;V=e+(D1-e)*gr;B=l+(D2-l)*gr}
+    const vx=X/W,vy=Y/H,ed=(1-st(0,E[0],vx)*st(0,E[1],vy)*st(0,E[0],1-vx)*st(0,E[1],1-vy))*gr;R+=(.071-R)*ed;V+=(.067-V)*ed;B+=(.075-B)*ed}
+   O[q]=R*255+.5;O[q+1]=V*255+.5;O[q+2]=B*255+.5;O[q+3]=255}}
+ const atl={};
+ // o.fine: one slower, sharper picture, for saving.
+ function draw(o,repaint){const v=o.side;if(!img[v])return false;const w=o.fine?2000:1200,f=o.fine?1:.5,s=o.fine?build(v,w):sets[v]??=build(v,w);
+  const a=atl[f]??=Object.assign(document.createElement('canvas'),{width:T*f,height:T*f}).getContext('2d',{willReadFrequently:true});
+  if(repaint!==false||o.fine||!a.px||a.side!==v){paintAtlas(a,o,f);a.px=a.getImageData(0,0,T*f,T*f).data;a.side=v}
+  const key=JSON.stringify([o.light,o.glow,o.parts]);if(s.key!==key){shade(s,s.rest,o,null,f);s.key=key}
+  shade(s,s.zone,o,a.px,f);s.x.putImageData(s.out,0,0);g.imageSmoothingQuality='high';g.drawImage(s.c,0,0,cv.width,cv.height);if(o.fine)delete atl[f];return true}
+ return{load,draw,has:v=>!!img[v],soft:true,end(){}};
 }
 
 // One finished studio kit, handed from studio.html to index.html.

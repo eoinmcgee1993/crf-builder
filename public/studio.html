@@ -112,7 +112,8 @@ function paintZone(c,k,L){const[x,y,w,h]=rect[k];if(S.zones[k]||S.design==='blan
 /* ---- picture ---- */
 const cv=$('cv');let eng=null,dirty=true,q=0;try{eng=E.create(cv,'bike/studio/')}catch(e){console.error(e)}
 const load=v=>eng.load(v);
-function draw(){q=0;if(eng&&eng.draw({side:S.side,light:S.light,fin:S.fin,glow:S.glow,parts:S.parts,paint:paintZone},dirty))dirty=false;outline()}
+const look=()=>({side:S.side,light:S.light,fin:S.fin,glow:S.glow,parts:S.parts,paint:paintZone});
+function draw(){q=0;if(eng&&eng.draw(look(),dirty))dirty=false;outline()}
 const paint=d=>{if(d!==false)dirty=true;if(!q)q=requestAnimationFrame(draw)};
 /* ---- on the bike ---- */
 const polys=()=>S.side==='R'?GEO.polyR:GEO.polyL,mapF=k=>S.side==='R'?ID:frL[k],mapT=k=>S.side==='R'?ID:toL[k];
@@ -162,7 +163,7 @@ $('addnum').onclick=()=>text($('num').value.trim()||'81','side');$('addnam').onc
 $('num').onkeydown=e=>{if(e.key==='Enter')$('addnum').click()};$('nam').onkeydown=e=>{if(e.key==='Enter')$('addnam').click()};
 $('undo').onclick=()=>{const h=hist.pop();if(h){const s=S.side;S=JSON.parse(h);S.side=s;$('undo').disabled=!hist.length;go()}};
 $('reset').onclick=()=>{snap();const s=S.side;S=START();S.side=s;go()};
-let url;$('save').onclick=()=>{draw();cv.toBlob(b=>{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('shot').src=url;$('dl').href=url;$('dlg').showModal()},'image/png')};$('dx').onclick=()=>$('dlg').close();
+let url;$('save').onclick=()=>{draw();if(eng.soft)eng.draw({...look(),fine:true});cv.toBlob(b=>{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('shot').src=url;$('dl').href=url;$('dlg').showModal()},'image/png')};$('dx').onclick=()=>$('dlg').close();
 let mt;function say(t){const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(mt);mt=setTimeout(()=>m.hidden=true,4000)}
 /* ---- to the cut sheet ----
    The same drawing code runs against a recorder, so the kit file gets real
@@ -192,7 +193,7 @@ $('order').onclick=async()=>{const b=$('order');b.disabled=true;b.textContent='P
 addEventListener('pageshow',()=>{$('order').disabled=false;$('order').textContent='Order this kit'});
 /* ---- start ---- */
 const old=store.get();if(old&&old.pal)S={...START(),...old};nid=1+Math.max(0,...S.layers.map(l=>l.id));tiles();setTab(0);
-if(!eng)$('msg').textContent='This browser cannot show the bike. Try a newer one.';else Promise.all(Object.keys(FONTS).map(f=>document.fonts.load(`40px "${f}"`,'81A').catch(()=>{})).concat(load(S.side))).then(()=>{$('msg').hidden=true;paint();return load(S.side==='R'?'L':'R')}).catch(()=>{$('msg').textContent='The bike did not load. Reload the page to try again.'});
+if(!eng)$('msg').textContent='The bike could not be drawn here. Open this page in Chrome or Safari.';else Promise.all(Object.keys(FONTS).map(f=>document.fonts.load(`40px "${f}"`,'81A').catch(()=>{})).concat(load(S.side))).then(()=>{$('msg').hidden=true;paint();return load(S.side==='R'?'L':'R')}).catch(()=>{$('msg').textContent='The bike did not load. Reload the page to try again.'});
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();location.reload()});
 }
 </script></body></html>
