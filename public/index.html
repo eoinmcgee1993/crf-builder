@@ -700,8 +700,13 @@ function paintBikeZone(c, k, isLeft){
     if(p.k !== k || (p.v !== 'S' && p.v !== (isLeft ? 'L' : 'R'))) continue;
     const id = pieceZone[i], d = state.designs[id], b = state.zoneBBox[id], im = bikeSrc[id];
     if(!d || !b || !im || !im.complete || !im.naturalWidth) continue;
+    // p.m lands the right half of a symmetrical part on the bike. On the left
+    // side the other half shows, so the sheet is mirrored about the centre line,
+    // the same way studio.html builds these pieces for the cut file.
+    const m = p.v === 'S' && isLeft
+      ? [-p.m[0], -p.m[1], p.m[2], p.m[3], 2*p.cx*p.m[0]+p.m[4], 2*p.cx*p.m[1]+p.m[5]] : p.m;
     c.save();
-    c.transform(...p.m);                       // cut sheet -> bike
+    c.transform(...m);                         // cut sheet -> bike
     c.translate(d.panX + b.x + b.w/2, d.panY + b.y + b.h/2);
     c.rotate(d.rot * Math.PI / 180);
     const s = d.baseScale * d.scaleMult;
