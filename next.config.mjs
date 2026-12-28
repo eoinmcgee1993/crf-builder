@@ -29,6 +29,14 @@ const nextConfig = {
       ],
     };
   },
+  async redirects() {
+    // The photo preview page was replaced by the studio's turntable.
+    return ["/preview-2d", "/preview-2d.html"].map((source) => ({
+      source,
+      destination: "/studio",
+      permanent: false,
+    }));
+  },
   async headers() {
     // The operator page is unlinked and carries its own noindex meta tag. This
     // covers both the extensionless route and the file itself.
@@ -36,6 +44,12 @@ const nextConfig = {
     return [
       { source: "/desk", headers: noindex },
       { source: "/desk.html", headers: noindex },
+      // The turntable pictures are up to 24 MB for a full turn. Give any
+      // replacement set a new folder name, because browsers keep these.
+      {
+        source: "/bike/workshop/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800" }],
+      },
     ];
   },
 };

@@ -283,8 +283,8 @@ input[type=range]::-webkit-slider-thumb{
 .preset.sel span{color:var(--text);}
 @media(max-width:520px){.preset-row{grid-template-columns:repeat(2,1fr);}}
 .bike-preview{margin-top:16px;}
-.bike-stage{margin-top:10px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#0d0e11;}
-#bike-canvas{display:block;width:100%;height:auto;}
+.bike-stage{position:relative;margin-top:10px;aspect-ratio:4/3;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#0d0e11;touch-action:pan-y;cursor:grab;}
+#bike-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;}
 #bike-note{margin-top:8px;}
 
 
@@ -329,10 +329,9 @@ input[type=range]::-webkit-slider-thumb{
     <a href="./ecu.html">ECU Template Builder</a>
     <a href="./sprockets.html">Sprockets</a>
     <a href="./mods.html">Modifications</a>
-    <a href="./preview-2d.html">Photo Preview</a>
   </nav>
   <header class="top">
-    <div class="eyebrow">Honda CRF250L &middot; 2007&ndash;2020 &middot; Real panel geometry</div>
+    <div class="eyebrow">Honda CRF250L &middot; 2012&ndash;2020 &middot; Real panel geometry</div>
     <h1>Build your kit</h1>
     <p class="sub">Pick a panel, drop your design on it, and see it fit the actual CRF250L shape. When you order, you get the finished design as a file any vinyl printer can print and cut.</p>
   </header>
@@ -353,7 +352,7 @@ input[type=range]::-webkit-slider-thumb{
           </div>
         </div>
         <div class="preset-row" id="preset-row"></div>
-        <p class="hint">Want to design on the bike itself, with numbers and your own colours? <a href="./studio.html">Open the Decal Studio</a>.</p>
+        <p class="hint">Want several pictures mixed into one wrap, on a bike you can turn? <a href="./studio.html">Open the Decal Studio</a>.</p>
         <div class="kitwide-actions">
           <button class="btn-sm" id="kitwide-btn">Upload artwork &mdash; one or several</button>
           <button class="btn-sm ghost" id="reshuffle" style="display:none;">Reshuffle blend</button>
@@ -368,13 +367,13 @@ input[type=range]::-webkit-slider-thumb{
 
       <div class="bike-preview">
         <div class="kitwide-title">On the bike</div>
-        <p class="hint">Your panels on photographs of a real CRF250L. The map above is what actually gets cut; this is what it will look like once it is on.</p>
+        <p class="hint">Your panels on a stock CRF250L. Drag the bike to turn it. The map above is what actually gets cut; this shows roughly how it sits once it is on. Fork guards are in the cut file but not shown here.</p>
         <div class="bike-stage">
-          <canvas id="bike-canvas" width="2400" height="1500" role="img" aria-label="Your kit shown on a real CRF250L"></canvas>
+          <canvas id="bike-canvas" role="img" aria-label="Your kit shown on a stock CRF250L"></canvas>
         </div>
-        <div class="kitwide-actions" id="bike-sides" role="group" aria-label="Side of the bike">
-          <button class="btn-sm ghost" type="button" data-side="R" aria-pressed="true">Right side</button>
-          <button class="btn-sm ghost" type="button" data-side="L" aria-pressed="false">Left side</button>
+        <div class="kitwide-actions" id="bike-sides" role="group" aria-label="Turn the bike">
+          <button class="btn-sm ghost" type="button" data-face="0">Right side</button>
+          <button class="btn-sm ghost" type="button" data-face="144">Left side</button>
         </div>
         <p class="hint" id="bike-note"></p>
       </div>
@@ -435,7 +434,7 @@ input[type=range]::-webkit-slider-thumb{
 
 </div>
 
-<script src="bike/engine.js"></script>
+<script src="bike/workshop.js"></script>
 <script>
 const VIEWBOX = "0 0 229698.95 141090.28";
 // PATHS[9] is a duplicate of PATHS[8] -- the same outline, exported once
@@ -578,11 +577,12 @@ function pieceBBox(i){
 // studio.html hands over shapes in cut sheet units, one group per zone. Each
 // zone becomes an ordinary design, with a picture of itself for the map and the
 // preview, so it can still be moved, resized or replaced here.
-let studioDefs = '';
+let studioDefs = '', studioArt = null;
 async function loadStudioKit(){
-  const kit = await BikeEngine.readKit();
+  const kit = await Workshop.readKit();
   if(!kit || !kit.zones) return false;
   studioDefs = kit.defs;
+  studioArt = kit.art ? await Workshop.picture(kit.art) : null;
   for(const z of ZONES){
     const b = state.zoneBBox[z.id], pad = 2 * BLEED_MM * UPMM;
     const masks = z.idxs.map(i => `<mask id="sm${i}" maskUnits="userSpaceOnUse" x="${b.x-pad}" y="${b.y-pad}" width="${b.w+2*pad}" height="${b.h+2*pad}"><path d="${PATHS[i]}" fill="#fff" stroke="#fff" stroke-width="${pad.toFixed(1)}"/></mask>`).join('');
@@ -604,7 +604,7 @@ async function loadStudioKit(){
   refreshZoneStatus();
   const msg = document.getElementById('kitwide-msg');
   msg.style.display = 'block';
-  msg.textContent = 'Your studio design is on all ' + ZONES.length + ' panels. Check each one, adjust it if you need to, then order below. The swingarm, seat, wheels and hand guards are not part of the cut file.';
+  msg.textContent = 'Your studio design is on all ' + ZONES.length + ' panels. Check each one, adjust it if you need to, then order below.';
   document.getElementById('kitwide-clear').style.display = '';
   const notes = document.getElementById('f-notes');
   if(!notes.value) notes.value = 'Studio design: ' + kit.name + '. Finish: ' + kit.finish + '.';
@@ -683,44 +683,87 @@ function updateOverviewZone(zoneId){
 }
 
 // ── On-bike preview ─────────────────────────────────────────────────────────
-// Photographs of a real CRF250L, drawn by bike/engine.js. Each cut piece is laid
-// over the panel it covers by the matrix in GEO.pieces, so what shows here is
-// the artwork exactly as it is placed on the cut map.
-let bike = null, bikeSide = 'R', mockupPending = false;
+// The same turntable as the Decal Studio, drawn by bike/workshop.js. Each cut
+// piece is laid on the artwork of the bike by its matrix in Workshop.CUT, so
+// what shows here is the design exactly as it is placed on the cut map.
+let bike = null, mockupTimer = 0, regions = null;
 const bikeSrc = Object.create(null);    // zoneId -> HTMLImageElement
 const pieceZone = Object.create(null);  // path index -> zoneId
-for(const id in BikeEngine.GEO.kit) BikeEngine.GEO.kit[id].forEach(i => { pieceZone[i] = id; });
+for(const id in Workshop.CUT.kit) Workshop.CUT.kit[id].forEach(i => { pieceZone[i] = id; });
+const newCanvas = (w, h) => Object.assign(document.createElement('canvas'), {width:w, height:h});
+const pieceMatrix = (p, side) => p.v === 'S' && side ? Workshop.otherHalf(p) : p.m;
 
-function paintBikeZone(c, k, isLeft){
-  const G = BikeEngine.GEO, [x, y, w, h] = BikeEngine.rect[k];
-  c.fillStyle = '#f2f2f0';                     // bare plastic
-  c.fillRect(x-4, y-4, w+8, h+8);
-  for(const i in G.pieces){
-    const p = G.pieces[i];
-    if(p.k !== k || (p.v !== 'S' && p.v !== (isLeft ? 'L' : 'R'))) continue;
-    const id = pieceZone[i], d = state.designs[id], b = state.zoneBBox[id], im = bikeSrc[id];
-    if(!d || !b || !im || !im.complete || !im.naturalWidth) continue;
-    // p.m lands the right half of a symmetrical part on the bike. On the left
-    // side the other half shows, so the sheet is mirrored about the centre line,
-    // the same way studio.html builds these pieces for the cut file.
-    const m = p.v === 'S' && isLeft
-      ? [-p.m[0], -p.m[1], p.m[2], p.m[3], 2*p.cx*p.m[0]+p.m[4], 2*p.cx*p.m[1]+p.m[5]] : p.m;
-    c.save();
-    c.transform(...m);                         // cut sheet -> bike
-    c.translate(d.panX + b.x + b.w/2, d.panY + b.y + b.h/2);
-    c.rotate(d.rot * Math.PI / 180);
-    const s = d.baseScale * d.scaleMult;
-    c.scale(s, s);
-    c.drawImage(im, -d.natW/2, -d.natH/2, d.natW, d.natH);
-    c.restore();
-  }
+// Which cut piece each point of the bike belongs to: the one that covers it, or
+// the nearest. The cut lines stop a little short of the edge of the plastic, and
+// without this the preview would show white slivers that a fitted kit does not.
+function pieceRegions(){
+  if(regions) return regions;
+  const {AW, AH, CUT} = Workshop, n = AW*AH;
+  regions = [0, 1].map(side => {
+    const own = new Int16Array(n).fill(-1), dist = new Float32Array(n).fill(1e6);
+    for(const i in CUT.pieces){
+      const p = CUT.pieces[i];
+      if(p.v !== 'S' && p.v !== (side ? 'L' : 'R')) continue;
+      const c = newCanvas(AW, AH).getContext('2d', {willReadFrequently:true});
+      c.scale(.5, .5); c.transform(...pieceMatrix(p, side));
+      if(p.v === 'S'){ c.beginPath(); side ? c.rect(-1e6, -1e6, 1e6+p.cx, 3e6) : c.rect(p.cx, -1e6, 3e6, 3e6); c.clip(); }
+      c.fill(new Path2D(PATHS[i]));
+      const d = c.getImageData(0, 0, AW, AH).data;
+      for(let j=0; j<n; j++) if(d[j*4+3] > 127){ own[j] = i; dist[j] = 0; }
+    }
+    const near = (j, m, c) => { if(dist[m]+c < dist[j]){ dist[j] = dist[m]+c; own[j] = own[m]; } };
+    for(let y=0, j=0; y<AH; y++) for(let x=0; x<AW; x++, j++){ if(x) near(j, j-1, 1); if(y){ near(j, j-AW, 1); if(x) near(j, j-AW-1, 1.41); if(x<AW-1) near(j, j-AW+1, 1.41); } }
+    for(let y=AH-1, j=n-1; y>=0; y--) for(let x=AW-1; x>=0; x--, j--){ if(x<AW-1) near(j, j+1, 1); if(y<AH-1){ near(j, j+AW, 1); if(x<AW-1) near(j, j+AW+1, 1.41); if(x) near(j, j+AW-1, 1.41); } }
+    const masks = {};
+    for(const i of new Set(own)){
+      const m = newCanvas(AW, AH), c = m.getContext('2d'), im = c.createImageData(AW, AH);
+      for(let j=0; j<n; j++) if(own[j] === i) im.data[j*4+3] = 255;
+      c.putImageData(im, 0, 0); masks[i] = m;
+    }
+    return masks;
+  });
+  return regions;
 }
 
-// One render per animation frame, however often a drag asks for it.
+function drawMockup(){
+  const {AW, AH, CUT} = Workshop;
+  if(!Object.keys(state.designs).length){ bike.wear(null); return; }
+  const both = newCanvas(AW*2, AH), out = both.getContext('2d', {willReadFrequently:true});
+  out.fillStyle = '#ffffff'; out.fillRect(0, 0, AW*2, AH);           // bare plastic
+  const layer = newCanvas(AW, AH), c = layer.getContext('2d');
+  pieceRegions().forEach((masks, side) => {
+    for(const i in masks){
+      const id = pieceZone[i], d = state.designs[id], b = state.zoneBBox[id], im = bikeSrc[id];
+      if(!d || !b || !im || !im.complete || !im.naturalWidth) continue;
+      c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, AW, AH);
+      // A studio design that has not been moved here is shown from the studio's
+      // own artwork, which carries on past the cut lines.
+      if(d.vector && studioArt && !d.panX && !d.panY && !d.rot && d.scaleMult === 1) c.drawImage(studioArt, -side*AW, 0);
+      else {
+        c.save(); c.scale(.5, .5); c.transform(...pieceMatrix(CUT.pieces[i], side));
+        c.translate(d.panX + b.x + b.w/2, d.panY + b.y + b.h/2);
+        c.rotate(d.rot * Math.PI / 180);
+        const s = d.baseScale * d.scaleMult;
+        c.scale(s, s);
+        c.drawImage(im, -d.natW/2, -d.natH/2, d.natW, d.natH);
+        c.restore();
+      }
+      c.globalCompositeOperation = 'destination-in'; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(masks[i], 0, 0);
+      out.drawImage(layer, side*AW, 0);
+    }
+  });
+  bike.wear(out.getImageData(0, 0, AW*2, AH)).catch(e => {
+    console.error(e);
+    document.getElementById('bike-note').textContent = 'The bike preview did not load. Your design and order are not affected.';
+  });
+}
+
+// Drags ask for this many times a second, and a whole-kit design asks once per
+// panel, so wait for a short gap.
 function scheduleMockup(){
-  if(mockupPending || !bike) return;
-  mockupPending = true;
-  requestAnimationFrame(() => { mockupPending = false; bike.draw({side: bikeSide, paint: paintBikeZone}); });
+  if(!bike) return;
+  clearTimeout(mockupTimer);
+  mockupTimer = setTimeout(drawMockup, 120);
 }
 
 function syncMockupArt(zoneId){
@@ -733,26 +776,15 @@ function syncMockupArt(zoneId){
   bikeSrc[zoneId] = img;
 }
 
-function showBikeSide(v){
-  bikeSide = v;
-  document.querySelectorAll('#bike-sides button').forEach(b => {
-    b.setAttribute('aria-pressed', b.dataset.side === v);
-    b.classList.toggle('sel', b.dataset.side === v);
-  });
-  const note = document.getElementById('bike-note');
-  bike.load(v).then(() => { note.textContent = ''; scheduleMockup(); })
-    .catch(() => { note.textContent = 'The bike photo did not load. Your design and order are not affected.'; });
-}
-
 function initMockup(){
-  try{ bike = BikeEngine.create(document.getElementById('bike-canvas'), 'bike/studio/'); }catch(e){ console.error(e); }
-  if(!bike){
-    document.getElementById('bike-note').textContent = 'This browser cannot draw the bike preview. Your design and order are not affected.';
-    document.getElementById('bike-sides').style.display = 'none';
-    return;
-  }
-  document.querySelectorAll('#bike-sides button').forEach(b => b.addEventListener('click', () => showBikeSide(b.dataset.side)));
-  showBikeSide('R');
+  const note = document.getElementById('bike-note');
+  // 24 directions are enough here and keep this page light.
+  bike = Workshop.create({
+    canvas: document.getElementById('bike-canvas'), stage: document.querySelector('.bike-stage'), files: ['a'], start: 0,
+    ready(){ note.textContent = ''; },
+    failed(){ note.textContent = 'The bike preview did not load. Your design and order are not affected.'; },
+  });
+  document.querySelectorAll('#bike-sides button').forEach(b => b.addEventListener('click', () => bike.face(+b.dataset.face)));
 }
 
 function buildZoneList(){
@@ -1750,6 +1782,8 @@ async function submitOrder(){
     const record = {
       id: orderId,
       downloadToken: "",
+      // The bike is 2012-2020. create-kit-order accepts only this exact text, so
+      // correct both together.
       model: "Honda CRF250L (2007-2020)",
       fulfilment,
       name, email, notes,
