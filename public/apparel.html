@@ -117,6 +117,13 @@ input[type=color]{width:44px;height:30px;padding:2px;background:var(--panel-2);
 .art-ctrl{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02);}
 .art-ctrl .ctrl-row{margin-bottom:10px;}
 .art-ctrl .ctrl-row label{display:flex;justify-content:space-between;align-items:baseline;font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim);margin-bottom:5px;}
+.designs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0;}
+.design{padding:0 0 6px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel-2);color:var(--text-dim);font:inherit;font-size:12px;line-height:1.25;cursor:pointer;}
+.design img,.design .own{display:block;width:100%;aspect-ratio:14/15;object-fit:cover;margin-bottom:6px;}
+.design .own{display:flex;align-items:center;justify-content:center;font-size:30px;}
+.design:hover{border-color:var(--text-dim);}
+.design.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);color:var(--text);}
+@media(max-width:520px){.designs{grid-template-columns:repeat(3,1fr);}}
 .art-ctrl input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:4px;border-radius:999px;background:var(--line);outline:none;}
 .art-ctrl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent-2);cursor:pointer;border:0;}
 .art-ctrl input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--accent-2);cursor:pointer;border:0;}
@@ -160,15 +167,16 @@ footer{margin-top:38px;font-size:12px;color:var(--text-dim);text-align:center;}
   <header class="top">
     <div class="eyebrow">Custom team kit &middot; Club &amp; race</div>
     <h1>Build your race kit</h1>
-    <p class="sub">Drop your artwork onto the garment, see it before you buy, then enter your riders once &mdash; names, numbers and sizes travel with the order. No spreadsheets emailed back and forth after checkout.</p>
+    <p class="sub">Pick a StreetSweeper design, add each rider's name and number, and see it before you order. Got your own artwork? Put it on a blank garment instead.</p>
   </header>
 
   <div class="grid">
 
     <!-- LEFT: garment + preview -->
     <div class="card">
-      <h2>1 &middot; Garment &amp; artwork</h2>
+      <h2>1 &middot; Garment &amp; design</h2>
       <div class="garments" id="garments"></div>
+      <div class="designs" id="designs"></div>
 
       <div class="preview-wrap">
         <div class="views">
@@ -183,6 +191,7 @@ footer{margin-top:38px;font-size:12px;color:var(--text-dim);text-align:center;}
         </div>
       </div>
 
+      <div id="custom">
       <div class="zone-list" id="zones"></div>
 
       <div class="field" style="margin-top:14px;">
@@ -206,6 +215,7 @@ footer{margin-top:38px;font-size:12px;color:var(--text-dim);text-align:center;}
             <input type="color" id="trim-col" value="#e2231a" aria-label="Custom trim colour">
           </div>
         </div>
+      </div>
       </div>
     </div>
 
@@ -236,14 +246,14 @@ footer{margin-top:38px;font-size:12px;color:var(--text-dim);text-align:center;}
         <div class="field"><label for="f-name">Your name</label><input type="text" id="f-name"></div>
       </div>
       <div class="field"><label for="f-email">Email</label><input type="email" id="f-email" placeholder="you@example.com"></div>
-      <div class="field"><label for="f-notes">Notes for the print shop</label><textarea id="f-notes" placeholder="Sponsor logos, exact Pantones, deadlines"></textarea></div>
+      <div class="field"><label for="f-notes">Notes for the print shop</label><textarea id="f-notes" placeholder="Sponsor logos, exact colours, deadlines"></textarea></div>
 
       <button class="btn" id="submit" disabled>Add riders and artwork to continue</button>
       <div class="err" id="err" role="alert" aria-live="assertive"></div>
       <div id="confirm-area"></div>
 
       <div class="warn">
-        Artwork is checked and approved <b>before</b> you pay, not after. If the resolution will not hold up at print size, we tell you on this page.
+        You check and approve the order <b>before</b> you pay, not after. Nothing is made until you do.
       </div>
     </div>
   </div>
@@ -314,9 +324,20 @@ const ZONES = {
 
 const MIN_DPI = 150; // print floor for apparel transfer
 
+// The StreetSweeper range. Tops are shown on the photographed jersey, built by
+// brand/build-worn.py. There is no photo of the pants, so those are drawn with
+// the same texture.
+const RANGE = {
+  stormveil:  { name:"Stormveil",   texture:"stormveil",  opacity:.95 },
+  ghostflame: { name:"Ghost Flame", texture:"ghostflame", opacity:.85 },
+  hauntwire:  { name:"Hauntwire",   texture:"hauntwire",  opacity:.38 },
+  stealth:    { name:"Stealth" },
+};
+
 // ── State ───────────────────────────────────────────────────────────────────
 const state = {
   garment: "mx-jersey",
+  design: "stormveil",   // a RANGE key, or "custom" for the customer's own artwork
   zone: "chest",
   art: {},        // zoneId -> {dataUrl, w, h, name}
   roster: [],     // {name, number, size, qty}
@@ -392,7 +413,60 @@ function artTransform(r, img){
        + `rotate(${img.rot}) scale(${s}) translate(${-img.w / 2},${-img.h / 2})`;
 }
 
+function renderDesigns(){
+  const box = $("designs");
+  box.innerHTML = "";
+  for(const [id, d] of [...Object.entries(RANGE), ["custom", { name:"Your own artwork" }]]){
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "design" + (id === state.design ? " sel" : "");
+    b.setAttribute("aria-pressed", id === state.design ? "true" : "false");
+    b.innerHTML = (id === "custom" ? '<span class="own" aria-hidden="true">+</span>' : `<img src="./range/${id}-worn-thumb.jpg" alt="">`)
+      + escapeHTML(d.name);
+    b.addEventListener("click", ()=>{ state.design = id; renderAll(); });
+    box.appendChild(b);
+  }
+  $("custom").hidden = state.design !== "custom";
+}
+
+// The whole name is what gets printed, so a long one shrinks to fit; it is never cut.
+function fitName(svg, max){
+  const t = svg.querySelector(".rider"), w = t ? t.getComputedTextLength() : 0;
+  if(w > max) t.setAttribute("font-size", t.getAttribute("font-size") * max / w);
+}
+
+function renderRange(){
+  const top = garment().kind === "top", d = RANGE[state.design];
+  for(const view of ["front","back"]){
+    const svg = $("svg-" + view);
+    if(top){
+      svg.setAttribute("viewBox", "0 0 672 720");
+      let s = `<image href="./range/${state.design}-worn-${view}.jpg" width="672" height="720"/>`;
+      const r0 = state.roster[0];
+      if(view === "back" && r0){
+        const name = r0.name.trim().toUpperCase();
+        s += `<g text-anchor="middle" font-family="Oswald,sans-serif" fill="#f4f2f8">`
+          + (name ? `<text class="rider" x="336" y="252" font-size="46" letter-spacing=".065em">${escapeHTML(name)}</text>` : "")
+          + (r0.number ? `<text x="336" y="448" font-size="200" font-weight="600">${escapeHTML(r0.number)}</text>` : "")
+          + `</g>`;
+      }
+      svg.innerHTML = s;
+      fitName(svg, 330);
+      continue;
+    }
+    svg.setAttribute("viewBox", "0 0 300 360");
+    const shape = shapeFor("bottom", view);
+    svg.innerHTML = `<defs><clipPath id="body-${view}"><path d="${shape.body}"/></clipPath></defs>`
+      + `<g clip-path="url(#body-${view})"><rect width="300" height="360" fill="#0a0a0c"/>`
+      + (d.texture ? `<image href="./kits/${d.texture}.jpg" x="70" y="30" width="160" height="324" preserveAspectRatio="xMidYMid slice" opacity="${d.opacity}"/>` : "")
+      + `</g>`
+      + (view === "front" ? `<image href="./brand/wordmark.png" x="-52" y="-14" width="104" height="28" transform="translate(112 246) rotate(-86)"/>` : "")
+      + `<g fill="none" stroke="#fff" stroke-opacity=".2">${shape.seams.map(l => `<path d="${l}"/>`).join("")}<path d="${shape.body}" stroke-opacity=".35"/></g>`;
+  }
+}
+
 function renderPreview(){
+  if(state.design !== "custom"){ renderRange(); return; }
   const g = garment();
   const shape = shapeFor(g.kind, "front");
   const base = $("base-col").value || "#1b1d22";
@@ -400,6 +474,7 @@ function renderPreview(){
 
   for(const view of ["front","back"]){
     const svg = $("svg-" + view);
+    svg.setAttribute("viewBox", "0 0 300 360");
     const parts = [];
     // Fabric shading and a contact shadow. A flat fill on a flat background is
     // what made this read as a wireframe: the eye needs the garment to sit in
@@ -507,9 +582,10 @@ function renderPreview(){
     if(view === "back" && g.kind === "top" && state.roster.length){
       const r0 = state.roster[0];
       if(r0.number) parts.push(`<text x="150" y="258" text-anchor="middle" font-family="Oswald,sans-serif" font-size="56" font-weight="600" fill="${escapeAttr(trim)}">${escapeHTML(r0.number)}</text>`);
-      if(r0.name)   parts.push(`<text x="150" y="208" text-anchor="middle" font-family="Oswald,sans-serif" font-size="18" letter-spacing="2" fill="${escapeAttr(trim)}">${escapeHTML(r0.name.toUpperCase())}</text>`);
+      if(r0.name)   parts.push(`<text class="rider" x="150" y="208" text-anchor="middle" font-family="Oswald,sans-serif" font-size="18" letter-spacing=".11em" fill="${escapeAttr(trim)}">${escapeHTML(r0.name.toUpperCase())}</text>`);
     }
     svg.innerHTML = parts.join("");
+    fitName(svg, 130);
   }
 }
 
@@ -621,6 +697,7 @@ function attachDrag(view){
     return { x: p.x, y: p.y };
   }
   function active(){
+    if(state.design !== "custom") return null;
     const z = zonesFor().find(x => x.id === state.zone);
     if(!z || z.view !== view) return null;
     return state.art[z.id] || null;
@@ -724,7 +801,7 @@ function renderRoster(){
 
     const tdName = document.createElement("td");
     const inName = document.createElement("input");
-    inName.type = "text"; inName.value = r.name; inName.placeholder = "Rider";
+    inName.type = "text"; inName.value = r.name; inName.placeholder = "Rider"; inName.maxLength = 40;
     inName.setAttribute("aria-label", `Rider ${i + 1} name`);
     inName.addEventListener("input", ()=>{ r.name = inName.value; renderPreview(); refreshSubmit(); });
     tdName.appendChild(inName);
@@ -881,12 +958,30 @@ function readImage(file){
   });
 }
 
+// A JPEG under 28,000 characters: three of them have to fit in the 100,000 the
+// order service accepts for the whole design.
+async function smallCopy(dataUrl){
+  const im = new Image();
+  im.src = dataUrl;
+  await im.decode();
+  const w = im.naturalWidth || 1000, h = im.naturalHeight || 1000;   // an SVG may have no size
+  const c = document.createElement("canvas"), x = c.getContext("2d");
+  for(let side = 480; ; side *= 0.8){
+    const k = Math.min(1, side / Math.max(w, h));
+    c.width = Math.max(1, w * k); c.height = Math.max(1, h * k);
+    x.fillStyle = $("base-col").value; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(im, 0, 0, c.width, c.height);
+    const out = c.toDataURL("image/jpeg", 0.72);
+    if(out.length < 28000 || side < 60) return out;
+  }
+}
+
 // ── Submit ──────────────────────────────────────────────────────────────────
 const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((v||"").trim());
 
 function readyState(){
   if(unitCount() === 0) return "Add at least one rider";
-  if(!Object.keys(state.art).length) return "Add artwork to at least one placement";
+  if(state.design === "custom" && !Object.keys(state.art).length) return "Add artwork to at least one placement";
   // Name the row rather than the rule. "Every rider needs a name" is true and
   // useless on a twelve-rider roster — you still have to hunt for the blank
   // one. This says which.
@@ -904,8 +999,7 @@ function refreshSubmit(){
   const blocked = readyState();
   btn.disabled = !!blocked;
   const n = unitCount();
-  const each = unitPrice(garment(), n);
-  btn.textContent = blocked || `Order ${n} garment${n===1?"":"s"} \u2014 ${money(total)}`;
+  btn.textContent = blocked || `Order ${n} garment${n===1?"":"s"} \u2014 ${money(unitPrice(garment(), n) * n)}`;
 }
 
 async function createApparelOrder(payload){
@@ -939,8 +1033,11 @@ $("submit").addEventListener("click", async ()=>{
     const n = unitCount();
     let each = unitPrice(g, n);
     let total = each * n;
-    const zonesOut = {};
-    for(const [zid, a] of Object.entries(state.art)){
+    const custom = state.design === "custom";
+    const zonesOut = custom
+      ? { colours: { label:"Colours", file:`Garment ${$("base-col").value}, trim ${$("trim-col").value}` } }
+      : { design: { label:"Design", file: RANGE[state.design].name + ", StreetSweeper range" } };
+    for(const [zid, a] of custom ? Object.entries(state.art) : []){
       const z = zonesFor().find(x => x.id === zid);
       // The placement goes with the order. Without it the customer positions
       // artwork on screen, approves what they see, and the print shop receives
@@ -951,6 +1048,9 @@ $("submit").addEventListener("click", async ()=>{
         file: a.name,
         px: [a.w, a.h],
         cm: z ? z.cm : null,
+        // The order has room for a small copy, not the original, so the shop can
+        // see what was meant and ask for the full-size file.
+        preview: await smallCopy(a.dataUrl),
         placement: {
           pan_x: Math.round(a.panX * 100) / 100,
           pan_y: Math.round(a.panY * 100) / 100,
@@ -967,7 +1067,7 @@ $("submit").addEventListener("click", async ()=>{
     }
 
     const payload = {
-      garment_key: $("garment").value,
+      garment_key: state.garment,
       club_name: $("f-club").value.trim() || null,
       customer_name: $("f-name").value.trim(),
       customer_email: $("f-email").value.trim(),
@@ -996,7 +1096,7 @@ $("submit").addEventListener("click", async ()=>{
     c.innerHTML = `<div class="eyebrow" style="margin-top:16px;">Order received</div>`
       + `<div class="id">${escapeHTML(orderId)}</div>`
       + `<p class="hint">${n} garment${n===1?"":"s"} at ${money(each)} each &mdash; <b>${money(total)}</b> (about ${usd(total)}).</p>`
-      + `<p class="hint" style="margin-top:8px;">We check your artwork at print size before anything is produced. <b>You pay after approval, not before.</b></p>`
+      + `<p class="hint" style="margin-top:8px;">${custom ? "We will email you for the full-size artwork before anything is made." : "Check every name and number on the approval page."} <b>You pay after you approve, not before.</b></p>`
       + `<p class="hint" style="margin-top:8px;">${notificationSent ? "A confirmation email has been sent." : "Email confirmation is not available yet. Keep this approval link."}</p>`
       + `<p class="hint" style="margin-top:10px;">Approve it here. <b>Keep this link</b> &mdash; it is the only way back to it:</p>`
       + `<p style="margin-top:4px;word-break:break-all;"><a id="approve-link" href="${approveUrl}">${escapeHTML(approveUrl)}</a></p>`;
@@ -1004,6 +1104,7 @@ $("submit").addEventListener("click", async ()=>{
     $("confirm-area").appendChild(c);
     btn.style.display = "none";
   }catch(e){
+    console.error(e);
     err.textContent = "Could not submit the order right now. Try again in a moment.";
     err.style.display = "block";
     refreshSubmit();
@@ -1014,7 +1115,7 @@ $("submit").addEventListener("click", async ()=>{
 function escapeHTML(s){ return String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
 function escapeAttr(s){ return escapeHTML(s); }
 
-function renderAll(){ renderGarments(); renderSwatches(); renderZones(); renderArtControls(); renderRoster(); renderPrice(); renderPreview(); refreshSubmit(); }
+function renderAll(){ renderGarments(); renderDesigns(); renderSwatches(); renderZones(); renderArtControls(); renderRoster(); renderPrice(); renderPreview(); refreshSubmit(); }
 
 attachDrag("front");
 attachDrag("back");
