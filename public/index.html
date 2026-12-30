@@ -1210,13 +1210,14 @@ function maskedLayer(img, W, H, rand){
 // set with a dark image in it to mud.
 const BLEND_MODES = ['screen', 'overlay', 'hard-light', 'lighten', 'soft-light', 'screen'];
 
-async function blendArtwork(dataUrls, seed){
+async function blendArtwork(dataUrls, seed, u = kitBBox()){
   const rand = rng(seed);
   const imgs = await Promise.all(dataUrls.map(loadImage));
 
-  // The sheet's own proportions, so the result is not stretched when it lands.
-  const u = kitBBox();
-  const W = 2048, H = Math.round(W * (u.h / u.w));
+  // The proportions of what it will cover, the whole kit or one panel, so the
+  // result is not cropped or stretched when it lands.
+  const k = 2048 / Math.max(u.w, u.h);
+  const W = Math.round(u.w * k), H = Math.round(u.h * k);
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const c = cv.getContext('2d');
@@ -1463,7 +1464,7 @@ function loadImageEl(src){
 async function finalizeStagedZone(zoneId){
   const staged = state.staged[zoneId] || [];
   if(staged.length === 0) return;
-  const finalDataUrl = staged.length === 1 ? staged[0] : await blendArtwork(staged, Math.floor(Math.random() * 1e9));
+  const finalDataUrl = staged.length === 1 ? staged[0] : await blendArtwork(staged, Math.floor(Math.random() * 1e9), state.zoneBBox[zoneId]);
   await applyFinalImageToZone(zoneId, finalDataUrl);
   delete state.staged[zoneId];
 }
