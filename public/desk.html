@@ -141,6 +141,17 @@ function artPill(s){
   return `<span class="pill ${cls}">${esc(String(s).replace("_"," "))}</span>`;
 }
 
+// What to make. Everything here was typed or sent by the customer, so text is
+// escaped and a picture is shown only if it is a plain embedded JPEG.
+function making(o){
+  const zones = Object.values(o.zones || {}).filter(z => z && typeof z === "object");
+  const roster = Array.isArray(o.roster) ? o.roster : [];
+  return zones.map(z => `<div>${esc(z.label)}: ${esc(z.file)}</div>`
+      + (/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(z.preview) ? `<img src="${z.preview}" alt="" style="max-width:120px;max-height:120px;margin:4px 0;">` : "")).join("")
+    + `<div style="color:var(--text-dim);font-size:13px;">${roster.map(r => `${esc(r.qty)} &times; ${esc(r.name)} ${esc(r.number)}, ${esc(r.size)}`).join("<br>")}</div>`
+    + (o.notes ? `<div style="color:var(--text-dim);font-size:13px;">Note: ${esc(o.notes)}</div>` : "");
+}
+
 function table(head, rows, emptyMsg){
   if(!rows.length) return `<div class="tw"><div class="empty">${esc(emptyMsg)}</div></div>`;
   return `<div class="tw"><table><thead><tr>${
@@ -175,12 +186,13 @@ function render(d){
   );
 
   $("apparel").innerHTML = table(
-    ["Order","Placed","Customer","Garments","Total","Artwork","Payment"],
+    ["Order","Placed","Customer","Garments","What to make","Total","Approval","Payment"],
     (d.apparel || []).map(o => `<tr>
       <td class="id">${esc(o.id)}</td>
       <td class="num">${esc(when(o.created_at))}</td>
       <td>${esc(o.customer_name)}${o.club_name ? `<br><span style="color:var(--text-dim);font-size:13px;">${esc(o.club_name)}</span>` : ""}<br><span style="color:var(--text-dim);font-size:13px;">${esc(o.customer_email)}</span></td>
       <td class="num">${esc(o.unit_count)} &times; ${esc(o.garment)}</td>
+      <td>${making(o)}</td>
       <td class="num">${esc(money(o.total_cents, o.currency))}</td>
       <td>${artPill(o.artwork_status)}${o.approval_email_sent_at ? "" : `<br><span style="color:var(--text-dim);font-size:12px;">link not emailed</span>`}${o.artwork_note ? `<br><span style="color:var(--text-dim);font-size:12px;">${esc(o.artwork_note)}</span>` : ""}</td>
       <td>${payPill(o.payment_status)}</td>
