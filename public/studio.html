@@ -32,7 +32,7 @@ button:hover,.add:hover{border-color:#81868d}button:disabled{opacity:.45;cursor:
 #thumbs .th::after{content:"×";position:absolute;right:0;top:0;width:19px;height:19px;background:#141517;border-radius:0 0 0 7px;font-size:15px;line-height:18px;text-align:center}
 .lab{color:var(--mute);font-size:.9375rem;flex:none}
 input[type=text]{min-width:0;min-height:48px;font:400 1rem/1.3 Barlow,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:0 12px}
-input::placeholder{color:#9c9da3}#num{width:6.5rem;flex:none}#nam{flex:1}
+input::placeholder{color:#9c9da3}#num{width:6.5rem;flex:none}#nam{flex:1}#ask{width:100%}#told{margin:0;color:var(--mute);font-size:.875rem}
 #after button{flex:1;padding:0 8px;min-height:44px}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;width:min(92vw,720px)}dialog::backdrop{background:#000a}dialog p{margin:10px 0}dialog a{color:#ff9aa5}
 #shot{display:block;width:100%;height:auto;border-radius:8px}a.go{min-height:48px;padding:0 16px;border-radius:var(--r);display:inline-flex;align-items:center;font-weight:600;color:#fff;text-decoration:none}
@@ -44,12 +44,15 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 <section id="desk" aria-label="Your wrap"><div id="in">
 <div class="row"><label class="add"><span id="addt">Add your pictures</span><input id="file" type="file" accept="image/*" multiple></label><div id="thumbs" class="strip"></div></div>
 <div class="row"><span class="lab">Or use ours</span><div id="ours" class="strip"></div></div>
+<div id="aibox" hidden><input type="text" id="ask" form="f" maxlength="300" autocomplete="off" aria-label="What should the wrap look like?" placeholder="Describe the look (optional)"></div>
 <form class="row" id="f"><input type="text" id="num" maxlength="3" inputmode="numeric" autocomplete="off" aria-label="Race number" placeholder="Number"><input type="text" id="nam" maxlength="12" autocomplete="off" aria-label="Name on the shroud" placeholder="Name (optional)"><button class="go" id="go" disabled>Make my wrap</button></form>
 <div class="row" id="after" hidden><button id="undo">Undo</button><button id="save">Save picture</button><button id="reset">Start again</button><button class="go" id="order">Order this kit</button></div>
+<p id="told" hidden>Your pictures and words are sent to an AI service to design the wrap.</p>
 </div></section>
 <dialog id="cd"><p>The pictures of the bike were made with AI, guided by our own 3D model of a stock CRF250L.</p><p>Workshop photograph: <a href="https://polyhaven.com/a/autoshop_01" target="_blank" rel="noopener">Autoshop 01, Poly Haven</a>. Not connected to or endorsed by any motorcycle maker.</p><button id="cx">Close</button></dialog>
 <dialog id="dlg"><img id="shot" alt="The bike wearing your wrap"><p>You can also press and hold the picture to save it.</p><div class="row"><a class="go" id="dl" download="my-crf250l-wrap.jpg">Download</a><button id="dx">Close</button></div></dialog>
 <script src="bike/workshop.js"></script>
+<script src="studio-ai.js"></script>
 <script>
 {
 const {ART_W, ART_H, AW, AH, CUT, otherHalf, inverse} = Workshop, $ = i => document.getElementById(i);
@@ -193,11 +196,44 @@ function over(d){
   for(let i=0; i<46; i++){ const x = 160 + r()*2100, y = 330 + r()*400, l = 30 + r()*130; s += path([[x,y],[x-l,y-l*.42],[x-l*.5,y-l*.21+2.5+r()*3]], r() < .6 ? light : dark, .75); }
   return s;
 }
-const svgImage = async (body, w, h) => {
+const svgImage = async (body, w, h, box = [0, 0, ART_W, ART_H]) => {
   const i = new Image(w, h);
-  i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ART_W} ${ART_H}" width="${w}" height="${h}">${body}</svg>`);
+  i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.join(' ')}" width="${w}" height="${h}">${body}</svg>`);
   await i.decode(); return i;
 };
+
+/* ---- a design from the AI ----
+   Same two layers as the mix above: pictures and soft shapes underneath, crisp
+   shapes on top. So it is worn, saved and cut in exactly the same way. */
+const rgb = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16));
+function aiPlan(pics, ai){
+  const base = rgb(ai.base), hot = rgb(ai.accent);
+  return {seed:Math.floor(Math.random()*1e9), pics, ai, soft:StudioAI.clean(ai.svg, 'u'), over:StudioAI.clean(ai.svg_over, 'o'),
+          base0:ai.base, pal:{dark:mix(base, [8,8,12], .78), light:[245,245,245], hot, second:mix(hot, [255,255,255], .5)}};
+}
+async function aiUnder(d, scale, [rx, ry, rw, rh]){
+  const out = mk(rw*scale, rh*scale), c = out.getContext('2d', {willReadFrequently:true});
+  c.fillStyle = d.base0; c.fillRect(0, 0, out.width, out.height);
+  if(d.soft) c.drawImage(await svgImage(d.soft, out.width, out.height, [rx, ry, rw, rh]), 0, 0, out.width, out.height);
+  c.setTransform(scale, 0, 0, scale, -rx*scale, -ry*scale); c.imageSmoothingQuality = 'high';
+  for(const p of d.ai.pictures){
+    const pic = d.pics[p.picture-1]; if(!pic) continue;
+    const im = pic.c, [cx, cy] = p.crop, cw = Math.min(p.crop[2], 1-cx)*im.width, ch = Math.min(p.crop[3], 1-cy)*im.height;
+    const l = mk(Math.max(1, p.w*scale), Math.max(1, p.h*scale)), x = l.getContext('2d'), k = Math.max(l.width/cw, l.height/ch);
+    x.imageSmoothingQuality = 'high'; x.drawImage(im, cx*im.width, cy*im.height, cw, ch, (l.width-cw*k)/2, (l.height-ch*k)/2, cw*k, ch*k);
+    if(p.feather > 0){
+      x.globalCompositeOperation = 'destination-in';
+      for(const [X, Y] of [[l.width, 0], [0, l.height]]){
+        const g = x.createLinearGradient(0, 0, X, Y); g.addColorStop(0, '#0000'); g.addColorStop(p.feather, '#000'); g.addColorStop(1-p.feather, '#000'); g.addColorStop(1, '#0000');
+        x.fillStyle = g; x.fillRect(0, 0, l.width, l.height);
+      }
+    }
+    c.save(); c.globalAlpha = p.opacity; c.globalCompositeOperation = p.blend;
+    c.translate(p.x + p.w/2, p.y + p.h/2); c.rotate(p.rotate*Math.PI/180); c.drawImage(l, -p.w/2, -p.h/2, p.w, p.h); c.restore();
+  }
+  return out;
+}
+const below = (d, scale, box) => d.ai ? aiUnder(d, scale, box) : under(d, scale, box);
 
 /* ---- number and name ---- */
 const LABELS = d => [
@@ -218,7 +254,7 @@ function label(c, t, pal){                            // centred on 0,0
 /* ---- what the bike wears: right side, then left side ---- */
 async function artOf(d){
   d.over ??= over(d);
-  d.base ??= await (async () => { const b = mk(AW, AH), x = b.getContext('2d'); x.drawImage(under(d, .5, [0,0,ART_W,AH*2]), 0, 0); x.drawImage(await svgImage(d.over, AW, ART_H/2), 0, 0); return b; })();
+  d.base ??= await (async () => { const b = mk(AW, AH), x = b.getContext('2d'); x.drawImage(await below(d, .5, [0,0,ART_W,AH*2]), 0, 0); x.drawImage(await svgImage(d.over, AW, ART_H/2), 0, 0); return b; })();
   await Promise.all(LABELS(d).map(t => document.fonts.load(`40px ${t.font}`, t.txt).catch(() => {})));
   const both = mk(AW*2, AH), c = both.getContext('2d', {willReadFrequently:true});
   for(let side=0; side<2; side++){
@@ -240,7 +276,7 @@ async function kit(d){
   // Outside the cut pieces nothing is printed, so leave it plain: the room in
   // the file goes to detail that is.
   const PATHS = await cutPaths(), [rx, ry, rw, rh] = REGION, big = navigator.deviceMemory && navigator.deviceMemory < 4 ? 1.4 : 2;
-  const full = under(d, big, REGION), keep = mk(full.width, full.height), k = keep.getContext('2d');
+  const full = await below(d, big, REGION), keep = mk(full.width, full.height), k = keep.getContext('2d');
   k.setTransform(big, 0, 0, big, -rx*big, -ry*big);
   for(const i in CUT.pieces){
     const p = CUT.pieces[i];
@@ -274,14 +310,16 @@ async function kit(d){
     }).join('');
   }
   const art = await new Promise(ok => d.both.toBlob(ok, 'image/jpeg', .92));
-  return {at:Date.now(), defs, zones, art, name:'Photo mix ' + d.seed, finish:'Gloss'};
+  return {at:Date.now(), defs, zones, art, name:(d.ai ? 'AI design ' : 'Photo mix ') + d.seed, finish:'Gloss'};
 }
 // The cut lines live in index.html, which is the one copy of them.
 let cutText;
 const cutPaths = () => cutText ??= fetch('./index.html').then(r => r.text()).then(t => JSON.parse(t.match(/const PATHS\s*=\s*(\[[\s\S]*?\]);/)[1]));
 
 /* ---- page ---- */
-let pics = [], hist = [], busy = false, timer;
+let pics = [], hist = [], busy = false, timer, ai = false;
+StudioAI.ready.then(on => { ai = on; $('aibox').hidden = $('told').hidden = !on; ui(); });
+const samePics = d => d.pics.length === pics.length && d.pics.every((p, i) => p === pics[i]);
 const now = () => hist[hist.length-1];
 function say(t, keep){ clearTimeout(timer); $('say').textContent = t; $('say').hidden = !t; if(t && !keep) timer = setTimeout(() => say(''), 5000); }
 const small = matchMedia('(max-width:700px)').matches, thrifty = navigator.connection?.saveData;
@@ -305,7 +343,10 @@ async function add(blob){
   pics.push({c, small:d, fx:W ? X/W : .5, fy:W ? Y/W : .5, t:c.toDataURL('image/jpeg', .5)});
 }
 function ui(){
-  $('go').textContent = now() ? 'Mix again' : 'Make my wrap'; $('go').disabled = busy || !pics.length;
+  const d = now(), wish = ai && $('ask').value.trim();
+  $('go').textContent = !d ? 'Make my wrap' : !ai ? 'Mix again' : wish || !samePics(d) ? 'Change it' : 'New version';
+  $('go').disabled = busy || !(pics.length || wish); $('ask').disabled = busy;
+  $('ask').placeholder = d ? 'What should change? e.g. darker' : 'Describe the look (optional)';
   $('addt').textContent = pics.length ? 'Add more' : 'Add your pictures';
   $('after').hidden = !now(); $('undo').disabled = busy || hist.length < 2; $('order').disabled = $('reset').disabled = $('save').disabled = busy;
   $('thumbs').replaceChildren(...pics.map((p, i) => { const b = document.createElement('button'), m = new Image(); b.type = 'button'; b.className = 'th'; b.setAttribute('aria-label', 'Remove picture ' + (i+1)); m.src = p.t; m.alt = ''; b.append(m); b.onclick = () => { pics.splice(i, 1); ui(); }; return b; }));
@@ -327,11 +368,31 @@ async function put(d){
   try{ const art = await artOf(d); busy = false; ui(); bike.wear(art).catch(e => { console.error(e); say('The wrap could not be fitted. Please try again.'); }); say('Drag the bike to see every side.'); }
   catch(e){ console.error(e); busy = false; hist.pop(); ui(); say('That mix did not work. Please try again.'); }
 }
+// Ask for a design, or for a change to the one the bike is wearing. If the
+// designer cannot answer, the first wrap still comes from the picture mixer.
+async function aiMake(){
+  const ask = $('ask').value.trim(), cur = now(), edit = cur?.ai && (ask || !samePics(cur)) ? cur.ai : null, mine = pics.slice();
+  const steps = ['Looking at your ideas…', 'Picking the colours…', 'Drawing the graphics…', 'Cutting the vinyl…', 'Nearly there…'];
+  let n = 0; const step = () => say(steps[Math.min(n++, steps.length-1)], true), tick = setInterval(step, 9000);
+  busy = true; ui(); step();
+  try{
+    const d = {...aiPlan(mine, await StudioAI.design(mine, ask, edit)), ...words()};
+    clearInterval(tick); $('ask').value = ''; hist.push(d); if(hist.length > 12) hist.shift();
+    await put(d); if(now() === d && d.ai.note) say(d.ai.note);
+  }catch(e){
+    clearInterval(tick); busy = false; ui();
+    if(!cur && mine.length){
+      const d = {...plan(mine, Math.floor(Math.random()*1e9)), ...words()}; hist.push(d);
+      await put(d); say('The AI designer is not free right now, so this is a quick mix of your pictures.');
+    }else say(e.code === 'busy' ? 'The AI designer is busy. Your bike is unchanged. Try again a little later.' : 'That design did not come through. Your bike is unchanged. Please try again.');
+  }
+}
+$('ask').oninput = () => ui();
 const words = () => ({num:$('num').value.trim(), nam:$('nam').value.trim()});
-$('f').onsubmit = e => { e.preventDefault(); if(busy || !pics.length) return; document.activeElement?.blur?.(); const d = {...plan(pics.slice(), Math.floor(Math.random()*1e9)), ...words()}; hist.push(d); if(hist.length > 12) hist.shift(); put(d); };
+$('f').onsubmit = e => { e.preventDefault(); if(busy || $('go').disabled) return; document.activeElement?.blur?.(); if(ai) return aiMake(); const d = {...plan(pics.slice(), Math.floor(Math.random()*1e9)), ...words()}; hist.push(d); if(hist.length > 12) hist.shift(); put(d); };
 for(const i of ['num', 'nam']) $(i).onchange = () => { const d = now(); if(!d || busy) return; const w = words(); if(w.num === d.num && w.nam === d.nam) return; const n = {...d, ...w}; hist.push(n); put(n); };
 $('undo').onclick = () => { hist.pop(); const d = now(); $('num').value = d.num; $('nam').value = d.nam; put(d); };
-$('reset').onclick = () => { hist = []; pics = []; $('num').value = $('nam').value = ''; bike.wear(null); say(''); ui(); };
+$('reset').onclick = () => { hist = []; pics = []; $('num').value = $('nam').value = $('ask').value = ''; bike.wear(null); say(''); ui(); };
 let url;
 $('save').onclick = async () => { $('save').disabled = true; try{ const b = await bike.snapshot(); if(url) URL.revokeObjectURL(url); url = URL.createObjectURL(b); $('shot').src = $('dl').href = url; $('dlg').showModal(); }catch(e){ console.error(e); say('The picture could not be saved. Please try again.'); } ui(); };
 $('order').onclick = async () => {

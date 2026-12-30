@@ -7,7 +7,7 @@ CRF Builder contains the customer-facing CRF250L/300L graphics kit and custom ra
 The live storefront is still the plain HTML site in `public/`:
 
 - `index.html`: graphics kit builder and digital kit checkout
-- `studio.html`: decal studio. Mixes up to six pictures into one wrap and shows it on a stock CRF250L that turns through 360 degrees; "Order this kit" hands the design to `index.html#studio`. The turntable is `public/bike/workshop.js`, shared with the kit builder's "On the bike" preview; its pictures are in `public/bike/workshop/` (`full` for large screens, `phone` for small ones, `hd` for the sharp picture when the bike stops). The mix runs in the browser; no AI service is called
+- `studio.html`: decal studio. Mixes up to six pictures into one wrap and shows it on a stock CRF250L that turns through 360 degrees; "Order this kit" hands the design to `index.html#studio`. The turntable is `public/bike/workshop.js`, shared with the kit builder's "On the bike" preview; its pictures are in `public/bike/workshop/` (`show` for the ready wrapped bike at the top of the kit builder, `full` for large screens, `phone` for small ones, `hd` for the sharp picture when the bike stops). When the AI designer is on, `app/api/wrap` designs the wrap from the pictures and the customer's words, and changes it on request; when it is off or fails, the page mixes the pictures in the browser instead. `studio-ai.js` filters the drawing before it can reach an order file
 - `apparel.html`: custom racewear order builder
 - `approve.html`: customer artwork approval and change requests
 - `desk.html`: unlinked operator order desk, protected by an operator key and marked noindex
@@ -30,6 +30,15 @@ The browser uses only the Supabase publishable key:
 - `stripe-webhook` accepts only the configured live $39 USD CRF graphics-kit Payment Link, exact amount and currency, and a matching unpaid digital order.
 
 The anonymous browser must not have SELECT, UPDATE or DELETE access to order tables. Anonymous INSERT is being removed from the order and artwork tables after this storefront update is live. The ECU lead form is a separate public lead-capture path.
+
+## AI wrap designer
+
+`app/api/wrap` calls Vercel AI Gateway with the deployment's own identity token, so there is no key to store. Every design is billed to the Vercel team.
+
+- Preview deployments have it on. Production has it off until the environment variable `AI_WRAP` is set to `on` and the site is redeployed. `AI_WRAP=off` turns it off anywhere.
+- The limit of 12 designs an hour per visitor is kept in memory, so it is not a spending cap. Set a budget for this project in AI Gateway before switching production on.
+- `AI_WRAP_MODEL` changes the model.
+- Customers' pictures and words are sent to the model provider. The studio page says so; the privacy page must too.
 
 ## Customer URLs that must remain stable
 

@@ -40,3 +40,6 @@ jobs:
 
       - name: Build Next.js rebuild
         run: pnpm run build
+
+      - name: Test the wrap designer API
+        run: pnpm run test:api

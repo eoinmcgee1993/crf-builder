@@ -59,7 +59,7 @@ const inverse = ([a, b, c, d, e, f]) => {
 const VIEW = [2.6666665077209473,0,0,0, 0,0.5806065201759338,3.5078301429748535,-2.4554800987243652,
               0,0.9867744445800781,-0.16332823038101196,4.324374675750732, 0,0.9865772128105164,-0.16329558193683624,4.5234904289245605];
 const LIGHT = 1.35, WHITE = 0.92;
-const frames = [], stills = [];
+const frames = [], stills = [], ready = [];
 let backdrop = null, room = null, SW = 0, SH = 0, mesh = null;
 
 const bytes = s => { const b = atob(s), a = new Uint8Array(b.length); for(let i=0; i<b.length; i++) a[i] = b.charCodeAt(i); return a; };
@@ -73,6 +73,7 @@ const picture = async blob => {
 };
 const listeners = new Set(), changed = () => listeners.forEach(f => f());
 window.PUT   = (k, r, w, p) => { frames[k] = {r, w:webp(w), p:webp(p)}; };
+window.READY = (k, r, w) => { ready[k] = {r, w:webp(w)}; };
 window.STILL = (k, r, w, p) => { stills[k] = {r, w:webp(w), p:webp(p)}; };
 window.BG    = async (w, h, d) => { const i = await picture(webp(d)); SW = w; SH = h; backdrop = i; changed(); };
 window.ROOM  = async d => { room = await picture(webp(d)); changed(); };
@@ -192,17 +193,21 @@ const breathe = () => new Promise(ok => { const c = new MessageChannel(); c.port
 /* ---- the turntable ----
    o.canvas, o.stage : what to draw on, and the element that is dragged
    o.files  : which picture files, in loading order: a = 24 directions, a-c = 96, a-f = 288
+   o.wrapped: the main page's bike, already wearing a wrap (bike/workshop/show/).
+              It cannot change its wrap, and needs the backdrop from an ordinary
+              turntable on the same page
    o.hd     : fetch one sharp picture whenever the bike stops
    o.spin   : turn by itself until it is touched
    o.ready, o.failed, o.progress(0..1) : callbacks */
 function create(o){
+  const shots = o.wrapped ? ready : frames;
   const cv = o.canvas, cx = cv.getContext('2d'), dir = Math.min(screen.width, innerWidth) < 700 ? 'phone/' : 'full/';
   let ang = o.start ?? 264, vel = 0, drag = null, rest = 0, hold = 0, last = 0, dirty = 1, shown = -1;
   let spin = o.spin && !matchMedia('(prefers-reduced-motion:reduce)').matches, seen = true, opened = false;
   let look = null, made = 0, cache = new Map(), stamp = 0, sharp = null, asking = -1, loaded = 0;
   listeners.add(() => { dirty = 1; });
 
-  const have = k => frames[k] && (!look || look.b[k]);
+  const have = k => shots[k] && (!look || look.b[k]);
   function near(a){
     const k = ((Math.round(a)%N)+N)%N;
     for(let d=0; d<N/2; d++){ if(have((k+d)%N)) return (k+d)%N; if(have((k-d+N)%N)) return (k-d+N)%N; }
@@ -213,7 +218,7 @@ function create(o){
     let e = cache.get(key);
     if(!e){
       e = {t:0}; cache.set(key, e);
-      picture(look ? look.b[k] : frames[k].w).then(i => { e.i = i; dirty = 1; }).catch(() => cache.delete(key));
+      picture(look ? look.b[k] : shots[k].w).then(i => { e.i = i; dirty = 1; }).catch(() => cache.delete(key));
     }
     e.t = ++stamp;
     if(cache.size > 14){
@@ -229,7 +234,7 @@ function create(o){
     return [S, lim((w-SW*S)/2, w, SW), lim(h*.5 - SH*S*.565, h, SH)];
   }
   function paint(c, k, s, x, y, i){
-    const r = frames[k].r;
+    const r = shots[k].r;
     c.drawImage(backdrop, x-SW*s/2, y-SH*s/2, SW*2*s, SH*2*s);
     c.drawImage(i, x+r[0]*s, y+r[1]*s, r[2]*s, r[3]*s);
   }
@@ -304,7 +309,7 @@ function create(o){
     await load('mesh.js');
     const k0 = near(ang), n = {id:me, b:[], art};
     if(k0 < 0) return;
-    n.b[k0] = await dress(k0, art, frames[k0], SW, SH);
+    n.b[k0] = await dress(k0, art, shots[k0], SW, SH);
     if(made !== me) return;
     look = n; hold = 1; dirty = 1; asking = -1;
     for(const [key, e] of cache) if(!key.startsWith(me + '_')){ e.i?.close?.(); cache.delete(key); }
@@ -312,14 +317,14 @@ function create(o){
     for(const s of [24,12,6,3,1]) for(let i=0; i<N; i+=s) if(!todo.includes(i)) todo.push(i);
     const want = [24,48,96,160,224,288][o.files.length - 1];
     for(let c=0; c<want; ){
-      const k = todo.find(i => frames[i] && !n.b[i]);
+      const k = todo.find(i => shots[i] && !n.b[i]);
       if(k === undefined){                       // still downloading
         if(loaded === o.files.length) break;
         await new Promise(ok => setTimeout(ok, 120));
       } else {
         const w = ((Math.round(ang)%N)+N)%N;     // under the finger first
-        const pick = drag && frames[w] && !n.b[w] ? w : k;
-        n.b[pick] = await dress(pick, art, frames[pick], SW, SH);
+        const pick = drag && shots[w] && !n.b[w] ? w : k;
+        n.b[pick] = await dress(pick, art, shots[pick], SW, SH);
         dirty = 1; o.progress?.(++c/want);
         await breathe();
       }
@@ -338,13 +343,13 @@ function create(o){
     if(isSharp(k)){
       g.drawImage(room || backdrop, -1000, -750, 4000, 3000);
       g.drawImage(sharp.i, sharp.r[0], sharp.r[1]);
-    } else paint(g, k, 2000/SW, 0, 0, await picture(look ? look.b[k] : frames[k].w));
+    } else paint(g, k, 2000/SW, 0, 0, await picture(look ? look.b[k] : shots[k].w));
     return new Promise(ok => c.toBlob(ok, 'image/jpeg', .94));
   }
 
   (async () => {
     try{
-      for(const f of o.files){ await load(dir + f + '.js'); loaded++; if(loaded === 1) requestAnimationFrame(tick); }
+      for(const f of o.files){ await load((o.wrapped ? 'show/' : '') + dir + f + '.js'); loaded++; if(loaded === 1) requestAnimationFrame(tick); }
     }catch(e){ console.warn(e); if(!loaded) o.failed?.(e); loaded = o.files.length; }
   })();
   return {wear, face, snapshot};
