@@ -1210,13 +1210,14 @@ function maskedLayer(img, W, H, rand){
 // set with a dark image in it to mud.
 const BLEND_MODES = ['screen', 'overlay', 'hard-light', 'lighten', 'soft-light', 'screen'];
 
-async function blendArtwork(dataUrls, seed){
+async function blendArtwork(dataUrls, seed, u = kitBBox()){
   const rand = rng(seed);
   const imgs = await Promise.all(dataUrls.map(loadImage));
 
-  // The sheet's own proportions, so the result is not stretched when it lands.
-  const u = kitBBox();
-  const W = 2048, H = Math.round(W * (u.h / u.w));
+  // The proportions of what it will cover, the whole kit or one panel, so the
+  // result is not cropped or stretched when it lands.
+  const k = 2048 / Math.max(u.w, u.h);
+  const W = Math.round(u.w * k), H = Math.round(u.h * k);
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const c = cv.getContext('2d');
@@ -1279,7 +1280,7 @@ async function blendArtwork(dataUrls, seed){
   for(let k = 0; k < d.length; k += 4){
     for(let ch = 0; ch < 3; ch++){
       const v = d[k + ch] / 255;
-      d[k + ch] = clampN(((v - 0.5) * 1.16 + 0.5) * 255, 0, 255);
+      d[k + ch] = ((v - 0.5) * 1.16 + 0.5) * 255;   // pixel data clamps itself
     }
   }
   c.putImageData(id, 0, 0);
@@ -1423,28 +1424,32 @@ function clearAllPanels(){
   document.querySelectorAll('.preset').forEach(el=> el.classList.remove('sel'));
 }
 
+// A chosen file as a data URL, or null when this browser cannot show it, such as
+// an iPhone HEIC photo in Chrome. Placing one anyway would sell a blank kit.
+async function readPicture(file){
+  const url = await readFile(file).catch(()=>null);
+  return url && await loadImageEl(url) ? url : null;
+}
+const UNREADABLE = 'This browser could not open that picture. Save it as a JPG or PNG and try again.';
+const SOME_UNREADABLE = 'Some pictures could not be opened and were left out. Save them as JPG or PNG to add them.';
+
 async function handleUpload(zoneId, file){
   if(!file) return;
-  const reader = new FileReader();
-  reader.onload = async (e)=>{
-    await applyFinalImageToZone(zoneId, e.target.result);
-  };
-  reader.readAsDataURL(file);
+  const url = await readPicture(file);
+  if(url) await applyFinalImageToZone(zoneId, url);
+  else document.getElementById('ws-hint').textContent = UNREADABLE;
 }
 
 async function handleStageFiles(zoneId, fileList){
   if(!state.staged[zoneId]) state.staged[zoneId] = [];
   const room = Math.max(0, 6 - state.staged[zoneId].length);
   const files = Array.from(fileList).slice(0, room);
-  for(const file of files){
-    const dataUrl = await new Promise((resolve)=>{
-      const reader = new FileReader();
-      reader.onload = e => resolve(e.target.result);
-      reader.readAsDataURL(file);
-    });
-    state.staged[zoneId].push(dataUrl);
-  }
+  const urls = (await Promise.all(files.map(readPicture))).filter(Boolean);
+  state.staged[zoneId].push(...urls);
   renderWorkspace();
+  if(urls.length < files.length){
+    document.getElementById('ws-hint').textContent = urls.length ? SOME_UNREADABLE : UNREADABLE;
+  }
 }
 
 function loadImageEl(src){
@@ -1456,39 +1461,10 @@ function loadImageEl(src){
   });
 }
 
-// Placeholder combine, a plain grid blend, not real AI curation. Wiring true
-// generative curation in needs a server-side call (cost + abuse concerns,
-// same shape as the Stripe decision) rather than something to fake here.
-async function buildGridBlend(dataUrls){
-  const imgs = (await Promise.all(dataUrls.slice(0,4).map(loadImageEl))).filter(Boolean);
-  if(imgs.length === 0) return dataUrls[0];
-  if(imgs.length === 1) return dataUrls[0];
-  const size = 900;
-  const canvas = document.createElement('canvas');
-  canvas.width = size; canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const cols = imgs.length <= 2 ? imgs.length : 2;
-  const rows = Math.ceil(imgs.length/cols);
-  const cellW = size/cols, cellH = size/rows;
-  imgs.forEach((im,i)=>{
-    const cx = (i%cols)*cellW, cy = Math.floor(i/cols)*cellH;
-    const scale = Math.max(cellW/im.width, cellH/im.height);
-    const dw = im.width*scale, dh = im.height*scale;
-    const dx = cx + (cellW-dw)/2, dy = cy + (cellH-dh)/2;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(cx,cy,cellW,cellH);
-    ctx.clip();
-    ctx.drawImage(im, dx, dy, dw, dh);
-    ctx.restore();
-  });
-  return canvas.toDataURL('image/jpeg', 0.85);
-}
-
 async function finalizeStagedZone(zoneId){
   const staged = state.staged[zoneId] || [];
   if(staged.length === 0) return;
-  const finalDataUrl = staged.length === 1 ? staged[0] : await buildGridBlend(staged);
+  const finalDataUrl = staged.length === 1 ? staged[0] : await blendArtwork(staged, Math.floor(Math.random() * 1e9), state.zoneBBox[zoneId]);
   await applyFinalImageToZone(zoneId, finalDataUrl);
   delete state.staged[zoneId];
 }
@@ -1540,14 +1516,6 @@ function renderStagingUI(zoneId, body){
     genBtn.textContent = staged.length === 1 ? 'Use this image' : `Blend ${staged.length} images into one design`;
     genBtn.addEventListener('click', ()=>finalizeStagedZone(zoneId));
     wrap.appendChild(genBtn);
-    if(staged.length > 1){
-      const note = document.createElement('p');
-      note.className = 'hint';
-      note.style.marginTop = '8px';
-      note.style.color = 'var(--accent-2)';
-      note.textContent = 'Basic grid blend for now, not true AI curation. Real AI-curated mashups need a connected generation model, ask about wiring that up properly.';
-      wrap.appendChild(note);
-    }
   }
 
   body.appendChild(wrap);
@@ -1933,16 +1901,24 @@ document.getElementById('kitwide-btn').addEventListener('click', ()=>{
   inp.addEventListener('change', async ()=>{
     const files = Array.from(inp.files || []);
     if(!files.length) return;
+    const chosen = files.slice(0, 8);
+    const urls = (await Promise.all(chosen.map(readPicture))).filter(Boolean);
+    const msg = document.getElementById('kitwide-msg');
+    if(!urls.length){
+      msg.style.display = 'block';
+      msg.textContent = UNREADABLE;
+      return;
+    }
     document.querySelectorAll('.preset').forEach(el=> el.classList.remove('sel'));
-    const urls = await Promise.all(files.slice(0, 8).map(readFile));
     if(urls.length === 1){
       blendSources = null;
       document.getElementById('reshuffle').style.display = 'none';
-      applyKitwideImage(urls[0], 'panel');
+      await applyKitwideImage(urls[0], 'panel');
     } else {
       blendSources = urls;
-      runBlend(Math.floor(Math.random() * 1e9));
+      await runBlend(Math.floor(Math.random() * 1e9));
     }
+    if(urls.length < chosen.length) msg.textContent += ' ' + SOME_UNREADABLE;
   });
   inp.click();
 });

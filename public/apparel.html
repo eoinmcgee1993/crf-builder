@@ -253,13 +253,6 @@ footer{margin-top:38px;font-size:12px;color:var(--text-dim);text-align:center;}
 
 <script>
 // ── Storage (Supabase) ──────────────────────────────────────────────────────
-// Browser holds only the publishable key, and anon has INSERT and nothing else
-// on this table, so this page can create an order and can neither read one back
-// nor change one.
-//
-// The order id and both tokens are minted here rather than server-side. That is
-// deliberate for now: create-apparel-order and migration 003 move it to the
-// server, and those two must ship in the same release as this page, because 003
 // Order creation is handled by the server-side Edge Function. The browser
 // carries only the publishable key and cannot set payment, approval or price fields.
 const SUPABASE_URL = "https://ohcclvcjdbftlnyrrzvt.supabase.co";
