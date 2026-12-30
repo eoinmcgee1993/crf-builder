@@ -143,6 +143,12 @@ function artPill(s){
 
 // What to make. Everything here was typed or sent by the customer, so text is
 // escaped and a picture is shown only if it is a plain embedded JPEG.
+function deliverTo(a){
+  if(!a) return "";
+  const lines = [a.address, [a.city, a.postcode].filter(Boolean).join(" "), a.country, a.phone];
+  return `<div style="color:var(--text-dim);font-size:13px;margin-top:6px;white-space:pre-line;">${lines.map(esc).join("<br>")}</div>`;
+}
+
 function making(o){
   const zones = Object.values(o.zones || {}).filter(z => z && typeof z === "object");
   const roster = Array.isArray(o.roster) ? o.roster : [];
@@ -190,7 +196,7 @@ function render(d){
     (d.apparel || []).map(o => `<tr>
       <td class="id">${esc(o.id)}</td>
       <td class="num">${esc(when(o.created_at))}</td>
-      <td>${esc(o.customer_name)}${o.club_name ? `<br><span style="color:var(--text-dim);font-size:13px;">${esc(o.club_name)}</span>` : ""}<br><span style="color:var(--text-dim);font-size:13px;">${esc(o.customer_email)}</span></td>
+      <td>${esc(o.customer_name)}${o.club_name ? `<br><span style="color:var(--text-dim);font-size:13px;">${esc(o.club_name)}</span>` : ""}<br><span style="color:var(--text-dim);font-size:13px;">${esc(o.customer_email)}</span>${deliverTo(o.shipping_address)}</td>
       <td class="num">${esc(o.unit_count)} &times; ${esc(o.garment)}</td>
       <td>${making(o)}</td>
       <td class="num">${esc(money(o.total_cents, o.currency))}</td>
