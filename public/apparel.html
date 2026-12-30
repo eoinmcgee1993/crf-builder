@@ -429,6 +429,12 @@ function renderDesigns(){
   $("custom").hidden = state.design !== "custom";
 }
 
+// The whole name is what gets printed, so a long one shrinks to fit; it is never cut.
+function fitName(svg, max){
+  const t = svg.querySelector(".rider"), w = t ? t.getComputedTextLength() : 0;
+  if(w > max) t.setAttribute("font-size", t.getAttribute("font-size") * max / w);
+}
+
 function renderRange(){
   const top = garment().kind === "top", d = RANGE[state.design];
   for(const view of ["front","back"]){
@@ -438,14 +444,14 @@ function renderRange(){
       let s = `<image href="./range/${state.design}-worn-${view}.jpg" width="672" height="720"/>`;
       const r0 = state.roster[0];
       if(view === "back" && r0){
-        const name = r0.name.trim().toUpperCase().slice(0, 16);
-        const size = Math.min(46, 520 / Math.max(name.length, 1));
+        const name = r0.name.trim().toUpperCase();
         s += `<g text-anchor="middle" font-family="Oswald,sans-serif" fill="#f4f2f8">`
-          + (name ? `<text x="336" y="252" font-size="${size}" letter-spacing="3">${escapeHTML(name)}</text>` : "")
+          + (name ? `<text class="rider" x="336" y="252" font-size="46" letter-spacing=".065em">${escapeHTML(name)}</text>` : "")
           + (r0.number ? `<text x="336" y="448" font-size="200" font-weight="600">${escapeHTML(r0.number)}</text>` : "")
           + `</g>`;
       }
       svg.innerHTML = s;
+      fitName(svg, 330);
       continue;
     }
     svg.setAttribute("viewBox", "0 0 300 360");
@@ -576,9 +582,10 @@ function renderPreview(){
     if(view === "back" && g.kind === "top" && state.roster.length){
       const r0 = state.roster[0];
       if(r0.number) parts.push(`<text x="150" y="258" text-anchor="middle" font-family="Oswald,sans-serif" font-size="56" font-weight="600" fill="${escapeAttr(trim)}">${escapeHTML(r0.number)}</text>`);
-      if(r0.name)   parts.push(`<text x="150" y="208" text-anchor="middle" font-family="Oswald,sans-serif" font-size="18" letter-spacing="2" fill="${escapeAttr(trim)}">${escapeHTML(r0.name.toUpperCase())}</text>`);
+      if(r0.name)   parts.push(`<text class="rider" x="150" y="208" text-anchor="middle" font-family="Oswald,sans-serif" font-size="18" letter-spacing=".11em" fill="${escapeAttr(trim)}">${escapeHTML(r0.name.toUpperCase())}</text>`);
     }
     svg.innerHTML = parts.join("");
+    fitName(svg, 130);
   }
 }
 
@@ -794,7 +801,7 @@ function renderRoster(){
 
     const tdName = document.createElement("td");
     const inName = document.createElement("input");
-    inName.type = "text"; inName.value = r.name; inName.placeholder = "Rider";
+    inName.type = "text"; inName.value = r.name; inName.placeholder = "Rider"; inName.maxLength = 40;
     inName.setAttribute("aria-label", `Rider ${i + 1} name`);
     inName.addEventListener("input", ()=>{ r.name = inName.value; renderPreview(); refreshSubmit(); });
     tdName.appendChild(inName);
