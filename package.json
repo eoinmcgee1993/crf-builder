@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "check:static": "node scripts/check-static.mjs"
+    "check:static": "node scripts/check-static.mjs",
+    "test:api": "node --test scripts/wrap-api.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
