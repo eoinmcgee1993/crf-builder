@@ -65,7 +65,7 @@ svg.garment-svg .panel-hit{cursor:pointer;}
 .zone-row .z-state.done{color:var(--success);}
 
 label{display:block;font-size:13px;font-weight:600;margin-bottom:5px;}
-input[type=text],input[type=email],input[type=number],select,textarea{
+input[type=text],input[type=email],input[type=tel],input[type=number],select,textarea{
   width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);
   border-radius:8px;padding:9px 11px;font:inherit;font-size:14px;}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);}
@@ -247,6 +247,18 @@ footer{margin-top:38px;font-size:12px;color:var(--text-dim);text-align:center;}
       </div>
       <div class="field"><label for="f-email">Email</label><input type="email" id="f-email" placeholder="you@example.com"></div>
       <div class="field"><label for="f-notes">Notes for the print shop</label><textarea id="f-notes" placeholder="Sponsor logos, exact colours, deadlines"></textarea></div>
+
+      <h2 style="margin-top:22px;">4 &middot; Delivery</h2>
+      <div class="field"><label for="f-address">Address</label><textarea id="f-address" maxlength="300" autocomplete="street-address" placeholder="House or building, street, district"></textarea></div>
+      <div class="field-row">
+        <div class="field"><label for="f-city">Town or city</label><input type="text" id="f-city" maxlength="100" autocomplete="address-level2" placeholder="And state or province"></div>
+        <div class="field"><label for="f-postcode">Postcode</label><input type="text" id="f-postcode" maxlength="20" autocomplete="postal-code" placeholder="If you have one"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label for="f-country">Country</label><input type="text" id="f-country" maxlength="60" autocomplete="country-name"></div>
+        <div class="field"><label for="f-phone">Phone, for the courier</label><input type="tel" id="f-phone" maxlength="30" autocomplete="tel"></div>
+      </div>
+      <p class="hint" style="margin-bottom:12px;">The price above does not include delivery. We will tell you what it costs before you pay.</p>
 
       <button class="btn" id="submit" disabled>Add riders and artwork to continue</button>
       <div class="err" id="err" role="alert" aria-live="assertive"></div>
@@ -991,6 +1003,10 @@ function readyState(){
   }
   if(!$("f-name").value.trim()) return "Add your name";
   if(!emailOk($("f-email").value)) return "Add a valid email";
+  if(!$("f-address").value.trim()) return "Add your delivery address";
+  if(!$("f-city").value.trim()) return "Add your town or city";
+  if(!$("f-country").value.trim()) return "Add your country";
+  if($("f-phone").value.replace(/\D/g, "").length < 6) return "Add a phone number for the courier";
   return null;
 }
 
@@ -1072,6 +1088,7 @@ $("submit").addEventListener("click", async ()=>{
       customer_name: $("f-name").value.trim(),
       customer_email: $("f-email").value.trim(),
       notes: $("f-notes").value.trim() || null,
+      shipping_address: Object.fromEntries(["address","city","postcode","country","phone"].map(k => [k, $("f-" + k).value.trim()])),
       zones: zonesOut,
       roster: state.roster.map(r => ({ name: r.name.trim(), number: r.number, size: r.size, qty: r.qty })),
     };
@@ -1096,6 +1113,7 @@ $("submit").addEventListener("click", async ()=>{
     c.innerHTML = `<div class="eyebrow" style="margin-top:16px;">Order received</div>`
       + `<div class="id">${escapeHTML(orderId)}</div>`
       + `<p class="hint">${n} garment${n===1?"":"s"} at ${money(each)} each &mdash; <b>${money(total)}</b> (about ${usd(total)}).</p>`
+      + `<p class="hint" style="margin-top:8px;">Delivery to ${Object.values(payload.shipping_address).filter(Boolean).map(escapeHTML).join(", ")}. We will tell you what delivery costs before you pay.</p>`
       + `<p class="hint" style="margin-top:8px;">${custom ? "We will email you for the full-size artwork before anything is made." : "Check every name and number on the approval page."} <b>You pay after you approve, not before.</b></p>`
       + `<p class="hint" style="margin-top:8px;">${notificationSent ? "A confirmation email has been sent." : "Email confirmation is not available yet. Keep this approval link."}</p>`
       + `<p class="hint" style="margin-top:10px;">Approve it here. <b>Keep this link</b> &mdash; it is the only way back to it:</p>`
@@ -1126,7 +1144,7 @@ attachDrag("back");
   renderSwatches();
   renderPreview();
 }));
-["f-name","f-email","f-club"].forEach(id => $(id).addEventListener("input", refreshSubmit));
+["f-name","f-email","f-club","f-address","f-city","f-country","f-phone"].forEach(id => $(id).addEventListener("input", refreshSubmit));
 $("add-rider").addEventListener("click", addRider);
 
 // Only the rate text is rewritten. Setting textContent on the footer itself
