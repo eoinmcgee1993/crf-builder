@@ -17,7 +17,7 @@
 *{box-sizing:border-box;}
 body{margin:0;background:var(--bg);color:var(--text);
   font-family:'Inter',system-ui,sans-serif;font-size:15px;line-height:1.5;}
-.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 60px;}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 16px 60px;}
 
 h1{font-family:'Oswald',sans-serif;font-weight:600;font-size:26px;margin:0;letter-spacing:.02em;}
 .top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
@@ -60,7 +60,7 @@ th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.07em;
   background:var(--panel-2);white-space:nowrap;}
 td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;}
 tr:last-child td{border-bottom:none;}
-td.id{font-family:ui-monospace,Menlo,monospace;white-space:nowrap;}
+td.id{font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere;min-width:15ch;}
 td.num{font-variant-numeric:tabular-nums;white-space:nowrap;}
 .pill{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;
   padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--text-dim);
@@ -173,7 +173,7 @@ function render(d){
     ["Kits unpaid", c.kits_unpaid, c.kits_unpaid > 0],
     ["Kits paid", c.kits_paid, false],
     ["Awaiting approval", c.apparel_awaiting_approval, c.apparel_awaiting_approval > 0],
-    ["Approved, to invoice", c.apparel_approved_unpaid, c.apparel_approved_unpaid > 0],
+    ["Approved, not paid", c.apparel_approved_unpaid, c.apparel_approved_unpaid > 0],
   ].map(([k,n,hot]) =>
     `<div class="count${hot ? " hot" : ""}"><div class="n">${esc(n ?? 0)}</div>`
     + `<div class="k">${esc(k)}</div></div>`
@@ -201,7 +201,7 @@ function render(d){
       <td>${making(o)}</td>
       <td class="num">${esc(money(o.total_cents, o.currency))}<br><span style="color:var(--text-dim);font-size:12px;">incl. ${esc(money(o.delivery_cents, o.currency))} delivery</span></td>
       <td>${artPill(o.artwork_status)}${o.approval_email_sent_at ? "" : `<br><span style="color:var(--text-dim);font-size:12px;">link not emailed</span>`}${o.artwork_note ? `<br><span style="color:var(--text-dim);font-size:12px;">${esc(o.artwork_note)}</span>` : ""}</td>
-      <td>${payPill(o.payment_status)}</td>
+      <td>${payPill(o.payment_status)}${o.paid_at ? `<br><span style="color:var(--text-dim);font-size:12px;">${esc(when(o.paid_at))}</span>` : ""}</td>
     </tr>`),
     "No racewear orders yet."
   );

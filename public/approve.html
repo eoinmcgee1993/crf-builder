@@ -72,6 +72,7 @@ footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);font-si
 
 <script>
 const FN = "https://ohcclvcjdbftlnyrrzvt.supabase.co/functions/v1/apparel-approval";
+const PAY_FN = "https://ohcclvcjdbftlnyrrzvt.supabase.co/functions/v1/apparel-checkout";
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const ORDER = (params.get("order") || "").trim();
@@ -84,14 +85,14 @@ function esc(v){
 }
 const baht = (satang) => "฿" + (satang/100).toLocaleString("en-US", {maximumFractionDigits:0});
 
-async function call(action, note){
+async function post(url, body){
   // A thrown fetch must surface as a failed call, not leave the page sitting on
   // "Loading" forever.
   try{
-    const res = await fetch(FN, {
+    const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ order_id: ORDER, token: TOKEN, action, note: note || "" }),
+      body: JSON.stringify({ order_id: ORDER, token: TOKEN, ...body }),
     });
     const data = await res.json().catch(() => ({}));
     return { ok: res.ok, status: res.status, data };
@@ -100,13 +101,15 @@ async function call(action, note){
   }
 }
 
+const call = (action, note) => post(FN, { action, note: note || "" });
+
 function statusChip(s){
   if(s === "approved") return '<span class="status approved">Approved</span>';
   if(s === "changes_requested") return '<span class="status changes">Changes requested</span>';
   return '<span class="status pending">Awaiting your approval</span>';
 }
 
-function render(order){
+function render(order, cardReady){
   const roster = Array.isArray(order.roster) ? order.roster : [];
   const zones = order.zones && typeof order.zones === "object" ? order.zones : {};
   const decided = order.artwork_status !== "pending";
@@ -146,10 +149,18 @@ function render(order){
   }
 
   if(order.artwork_status === "approved"){
-    html += '<div class="card"><p style="color:var(--success);"><b>You approved this'
+    // First on the page: people come back here to pay, or to see that it worked.
+    html = '<div class="card"><p style="color:var(--success);"><b>You approved this'
           + (order.artwork_reviewed_at ? " on " + esc(new Date(order.artwork_reviewed_at).toLocaleString()) : "")
-          + '.</b> It is now with the manufacturer. We will be in touch about payment.</p>'
-          + (order.artwork_note ? '<p>Your note: ' + esc(order.artwork_note) + '</p>' : '') + '</div>';
+          + '.</b> '
+          + (order.payment_status === "paid" ? "Payment received, thank you. It is now with the manufacturer."
+            : cardReady ? "The next step is payment."
+            : "It is now with the manufacturer. We will be in touch about payment.") + '</p>'
+          + (order.artwork_note ? '<p>Your note: ' + esc(order.artwork_note) + '</p>' : '')
+          + (cardReady ? '<div class="actions"><button class="primary" id="pay">Pay ' + baht(order.total_cents) + ' by card</button></div>'
+              + '<p style="font-size:13px;margin-top:10px;">You pay on Stripe&rsquo;s secure page. We never see your card number.</p>'
+              + '<div class="msg" id="msg"></div>' : '')
+          + '</div>' + html;
   } else if(order.artwork_status === "changes_requested"){
     html += '<div class="card"><p><b style="color:var(--accent-2)">You asked for changes.</b> '
           + 'We have your note and will send a corrected proof.</p>'
@@ -175,6 +186,36 @@ function render(order){
     approveBtn.addEventListener("click", () => decide("approve"));
     $("changes").addEventListener("click", () => decide("request_changes"));
   }
+  if($("pay")) $("pay").addEventListener("click", pay);
+}
+
+// The browser's Back button from Stripe can restore this page mid-click, with
+// the Pay button still disabled. Start fresh instead.
+addEventListener("pageshow", e => { if(e.persisted) location.reload(); });
+
+async function pay(){
+  $("pay").disabled = true;
+  $("msg").style.color = "";
+  $("msg").textContent = "Opening the card page…";
+  const out = await post(PAY_FN, {});
+  if(out.ok && out.data.url){ location.href = out.data.url; return; }
+  $("msg").style.color = "var(--accent-2)";
+  $("msg").textContent = out.data.error || "We could not open the card page. Try again in a minute.";
+  $("pay").disabled = false;
+}
+
+// Stripe sends the customer back here a moment before it tells our server, so
+// the address alone proves nothing. Wait for the order itself to say paid.
+async function confirmPayment(){
+  $("pay").disabled = true;
+  $("msg").textContent = "Confirming your payment…";
+  for(let i = 0; i < 20; i++){
+    await new Promise(r => setTimeout(r, 3000));
+    const out = await call("view");
+    if(out.ok && out.data.order.payment_status === "paid"){ render(out.data.order); return; }
+  }
+  $("msg").textContent = "This is taking longer than usual. Reload this page in a few minutes. If you finished paying, do not pay again.";
+  $("pay").disabled = false;
 }
 
 async function decide(action){
@@ -195,7 +236,8 @@ async function decide(action){
     $("approve").disabled = false; $("changes").disabled = false;
     return;
   }
-  render(out.data.order);
+  render(out.data.order, out.data.card_ready);
+  $("body").scrollIntoView();
 }
 
 (async function start(){
@@ -211,7 +253,8 @@ async function decide(action){
     $("body").innerHTML = '<div class="card"><p>' + esc(msg) + '</p></div>';
     return;
   }
-  render(out.data.order);
+  render(out.data.order, out.data.card_ready);
+  if(params.get("paid") && out.data.card_ready) confirmPayment();
 })();
 </script>
 </body>
