@@ -27,7 +27,8 @@ The browser uses only the Supabase publishable key:
 - `apparel-approval` accepts a customer action only when the order ID and UUID approval token match.
 - `kit-download` releases an SVG only after payment is confirmed and the download token matches.
 - `admin-orders` is operator-only and must keep the operator key server-side.
-- `stripe-webhook` accepts only the configured live $39 USD CRF graphics-kit Payment Link, exact amount and currency, and a matching unpaid digital order.
+- `stripe-webhook` accepts only the configured live $39 USD CRF graphics-kit Payment Link, exact amount and currency, and a matching unpaid digital order. For racewear it accepts only the card page `apparel-checkout` opened for that order, at that order's exact total.
+- `apparel-checkout` opens a Stripe card page for an approved, unpaid racewear order. The Pay button on `approve.html` stays hidden until `stripe_secret_key` exists in `crf_config`.
 
 The anonymous browser must not have SELECT, UPDATE or DELETE access to order tables. Anonymous INSERT is being removed from the order and artwork tables after this storefront update is live. The ECU lead form is a separate public lead-capture path.
 
