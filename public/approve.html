@@ -116,7 +116,7 @@ function render(order){
         + '<h2 style="margin-top:12px;">Order ' + esc(order.id) + '</h2>'
         + '<p>' + esc(order.garment) + (order.club_name ? " &middot; " + esc(order.club_name) : "")
         + '<br>' + order.unit_count + ' garment' + (order.unit_count === 1 ? "" : "s")
-        + ' at ' + baht(order.unit_price_cents) + ' each &mdash; <b style="color:var(--text)">'
+        + ' at ' + baht(order.unit_price_cents) + ' each, plus ' + baht(order.delivery_cents) + ' delivery &mdash; <b style="color:var(--text)">'
         + baht(order.total_cents) + ' ' + esc(order.currency) + '</b></p>'
         + (order.notes ? '<p>Your note: ' + esc(order.notes) + '</p>' : '')
         + '</div>';

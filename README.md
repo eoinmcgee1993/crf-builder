@@ -61,7 +61,7 @@ The static check parses inline JavaScript in the published HTML pages without ex
 
 - Privacy and terms pages are not yet published. Do not scale paid traffic or treat the storefront as legally launch-complete until the business details, privacy disclosures, delivery terms, cancellation/refund policy and applicable Thai/consumer requirements have been completed and reviewed.
 - Email notifications depend on a verified sending domain and configured provider credentials. The approval link remains visible on screen even when email delivery is unavailable.
-- The apparel form collects one delivery address per order, shown on the order desk. Delivery is not priced on the site: tell the customer what it costs before asking for payment.
+- The apparel form collects one delivery address per order, shown on the order desk. Delivery is priced per garment for Thailand and for everywhere else, in `apparel.html` and again in `create-apparel-order`; change both together.
 - The Stripe checkout currently displays the connected Stripe account's merchant identity, which is not yet aligned with the CRF Garage storefront brand. Confirm the trading name before scaling sales.
 
 Every merge to `main` can trigger production deployment. Use preview branches and review the deployment target before merging.

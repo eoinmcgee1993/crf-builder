@@ -235,7 +235,8 @@ footer{margin-top:38px;font-size:12px;color:var(--text-dim);text-align:center;}
       <div class="price-box">
         <div class="price-line"><span>Garments</span><span id="p-count">0</span></div>
         <div class="price-line"><span>Price each</span><span id="p-each">&mdash;</span></div>
-        <div class="price-line total"><span>Total</span><span id="p-total">&mdash;</span></div>
+        <div class="price-line"><span>Delivery</span><span id="p-delivery">&mdash;</span></div>
+        <div class="price-line total"><span id="p-total-label">Total</span><span id="p-total">&mdash;</span></div>
         <div class="tier-note" id="p-next"></div>
         <div class="tiers" id="p-tiers"></div>
       </div>
@@ -249,16 +250,17 @@ footer{margin-top:38px;font-size:12px;color:var(--text-dim);text-align:center;}
       <div class="field"><label for="f-notes">Notes for the print shop</label><textarea id="f-notes" placeholder="Sponsor logos, exact colours, deadlines"></textarea></div>
 
       <h2 style="margin-top:22px;">4 &middot; Delivery</h2>
+      <div class="field"><label for="f-dest">Deliver to</label><select id="f-dest"><option value="">Choose&hellip;</option><option value="thailand">Thailand</option><option value="overseas">Another country</option></select>
+        <p class="hint" id="delivery-note"></p></div>
       <div class="field"><label for="f-address">Address</label><textarea id="f-address" maxlength="300" autocomplete="street-address" placeholder="House or building, street, district"></textarea></div>
       <div class="field-row">
         <div class="field"><label for="f-city">Town or city</label><input type="text" id="f-city" maxlength="100" autocomplete="address-level2" placeholder="And state or province"></div>
         <div class="field"><label for="f-postcode">Postcode</label><input type="text" id="f-postcode" maxlength="20" autocomplete="postal-code" placeholder="If you have one"></div>
       </div>
       <div class="field-row">
-        <div class="field"><label for="f-country">Country</label><input type="text" id="f-country" maxlength="60" autocomplete="country-name"></div>
+        <div class="field" id="country-field" hidden><label for="f-country">Country</label><input type="text" id="f-country" maxlength="60" autocomplete="country-name"></div>
         <div class="field"><label for="f-phone">Phone, for the courier</label><input type="tel" id="f-phone" maxlength="30" autocomplete="tel"></div>
       </div>
-      <p class="hint" style="margin-bottom:12px;">The price above does not include delivery. We will tell you what it costs before you pay.</p>
 
       <button class="btn" id="submit" disabled>Add riders and artwork to continue</button>
       <div class="err" id="err" role="alert" aria-live="assertive"></div>
@@ -291,6 +293,15 @@ const TIERS = [
   { min: 20, mult: 0.75 },
   { min: 50, mult: 0.68 },
 ];
+
+// Delivery in satang: the first garment, then each extra one. Pants cost more
+// because they weigh more. create-apparel-order charges from its own copy of
+// these figures and of inThailand(), so change both together.
+const DELIVERY = {
+  thailand: { first: 8000,   top: 1500,  bottom: 4000 },
+  overseas: { first: 110000, top: 15000, bottom: 40000 },
+};
+const inThailand = c => /^(thailand|ประเทศไทย|ไทย)$/i.test(c);
 
 const SIZES_TOP    = ["YS","YM","YL","S","M","L","XL","2XL","3XL","4XL","5XL"];
 const SIZES_BOTTOM = ['20"','22"','24"','26"','28"','30"','32"','34"','36"','38"','40"'];
@@ -875,6 +886,13 @@ function unitPrice(g, count){
   return Math.round(g.base * tierFor(count).mult / 100) * 100;
 }
 
+function country(){ return $("f-dest").value === "thailand" ? "Thailand" : $("f-country").value.trim(); }
+function deliveryPrice(g, count){
+  if(!$("f-dest").value || !count) return 0;
+  const d = DELIVERY[inThailand(country()) ? "thailand" : "overseas"];
+  return d.first + d[g.kind] * (count - 1);
+}
+
 function renderPrice(){
   const g = garment();
   const n = unitCount();
@@ -883,7 +901,16 @@ function renderPrice(){
 
   $("p-count").textContent = n;
   $("p-each").innerHTML  = n ? moneyBoth(each) : "\u2014";
-  $("p-total").innerHTML = n ? moneyBoth(each * n) : "\u2014";
+  const delivery = deliveryPrice(g, n);
+  $("p-delivery").innerHTML = delivery ? moneyBoth(delivery) : (n ? "Choose below" : "\u2014");
+  $("p-total-label").textContent = delivery ? "Total" : "Total before delivery";
+  $("p-total").innerHTML = n ? moneyBoth(each * n + delivery) : "\u2014";
+
+  const overseas = $("f-dest").value === "overseas";
+  $("country-field").hidden = !overseas;
+  $("delivery-note").textContent = `Thailand ${money(DELIVERY.thailand.first)}, then ${money(DELIVERY.thailand[g.kind])} for each extra garment. `
+    + `Other countries ${money(DELIVERY.overseas.first)}, then ${money(DELIVERY.overseas[g.kind])}.`
+    + (overseas ? " Import duty or tax in your country is not included and is yours to pay." : "");
 
   const next = TIERS.find(x => x.min > n);
   $("p-next").textContent = next
@@ -1003,9 +1030,10 @@ function readyState(){
   }
   if(!$("f-name").value.trim()) return "Add your name";
   if(!emailOk($("f-email").value)) return "Add a valid email";
+  if(!$("f-dest").value) return "Choose where to deliver";
   if(!$("f-address").value.trim()) return "Add your delivery address";
   if(!$("f-city").value.trim()) return "Add your town or city";
-  if(!$("f-country").value.trim()) return "Add your country";
+  if(!country()) return "Add your country";
   if($("f-phone").value.replace(/\D/g, "").length < 6) return "Add a phone number for the courier";
   return null;
 }
@@ -1015,7 +1043,7 @@ function refreshSubmit(){
   const blocked = readyState();
   btn.disabled = !!blocked;
   const n = unitCount();
-  btn.textContent = blocked || `Order ${n} garment${n===1?"":"s"} \u2014 ${money(unitPrice(garment(), n) * n)}`;
+  btn.textContent = blocked || `Order ${n} garment${n===1?"":"s"} \u2014 ${money(unitPrice(garment(), n) * n + deliveryPrice(garment(), n))}`;
 }
 
 async function createApparelOrder(payload){
@@ -1088,7 +1116,13 @@ $("submit").addEventListener("click", async ()=>{
       customer_name: $("f-name").value.trim(),
       customer_email: $("f-email").value.trim(),
       notes: $("f-notes").value.trim() || null,
-      shipping_address: Object.fromEntries(["address","city","postcode","country","phone"].map(k => [k, $("f-" + k).value.trim()])),
+      shipping_address: {
+        address: $("f-address").value.trim(),
+        city: $("f-city").value.trim(),
+        postcode: $("f-postcode").value.trim(),
+        country: country(),
+        phone: $("f-phone").value.trim(),
+      },
       zones: zonesOut,
       roster: state.roster.map(r => ({ name: r.name.trim(), number: r.number, size: r.size, qty: r.qty })),
     };
@@ -1112,8 +1146,8 @@ $("submit").addEventListener("click", async ()=>{
     c.className = "confirm";
     c.innerHTML = `<div class="eyebrow" style="margin-top:16px;">Order received</div>`
       + `<div class="id">${escapeHTML(orderId)}</div>`
-      + `<p class="hint">${n} garment${n===1?"":"s"} at ${money(each)} each &mdash; <b>${money(total)}</b> (about ${usd(total)}).</p>`
-      + `<p class="hint" style="margin-top:8px;">Delivery to ${Object.values(payload.shipping_address).filter(Boolean).map(escapeHTML).join(", ")}. We will tell you what delivery costs before you pay.</p>`
+      + `<p class="hint">${n} garment${n===1?"":"s"} at ${money(each)} each, plus ${money(Number(created.delivery_cents))} delivery &mdash; <b>${money(total)}</b> (about ${usd(total)}).</p>`
+      + `<p class="hint" style="margin-top:8px;">Delivery to ${Object.values(payload.shipping_address).filter(Boolean).map(escapeHTML).join(", ")}.</p>`
       + `<p class="hint" style="margin-top:8px;">${custom ? "We will email you for the full-size artwork before anything is made." : "Check every name and number on the approval page."} <b>You pay after you approve, not before.</b></p>`
       + `<p class="hint" style="margin-top:8px;">${notificationSent ? "A confirmation email has been sent." : "Email confirmation is not available yet. Keep this approval link."}</p>`
       + `<p class="hint" style="margin-top:10px;">Approve it here. <b>Keep this link</b> &mdash; it is the only way back to it:</p>`
@@ -1144,7 +1178,8 @@ attachDrag("back");
   renderSwatches();
   renderPreview();
 }));
-["f-name","f-email","f-club","f-address","f-city","f-country","f-phone"].forEach(id => $(id).addEventListener("input", refreshSubmit));
+["f-name","f-email","f-club","f-address","f-city","f-phone"].forEach(id => $(id).addEventListener("input", refreshSubmit));
+["f-dest","f-country"].forEach(id => $(id).addEventListener("input", ()=>{ renderPrice(); refreshSubmit(); }));
 $("add-rider").addEventListener("click", addRider);
 
 // Only the rate text is rewritten. Setting textContent on the footer itself

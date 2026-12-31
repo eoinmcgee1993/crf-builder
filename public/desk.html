@@ -199,7 +199,7 @@ function render(d){
       <td>${esc(o.customer_name)}${o.club_name ? `<br><span style="color:var(--text-dim);font-size:13px;">${esc(o.club_name)}</span>` : ""}<br><span style="color:var(--text-dim);font-size:13px;">${esc(o.customer_email)}</span>${deliverTo(o.shipping_address)}</td>
       <td class="num">${esc(o.unit_count)} &times; ${esc(o.garment)}</td>
       <td>${making(o)}</td>
-      <td class="num">${esc(money(o.total_cents, o.currency))}</td>
+      <td class="num">${esc(money(o.total_cents, o.currency))}<br><span style="color:var(--text-dim);font-size:12px;">incl. ${esc(money(o.delivery_cents, o.currency))} delivery</span></td>
       <td>${artPill(o.artwork_status)}${o.approval_email_sent_at ? "" : `<br><span style="color:var(--text-dim);font-size:12px;">link not emailed</span>`}${o.artwork_note ? `<br><span style="color:var(--text-dim);font-size:12px;">${esc(o.artwork_note)}</span>` : ""}</td>
       <td>${payPill(o.payment_status)}</td>
     </tr>`),
