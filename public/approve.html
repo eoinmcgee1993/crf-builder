@@ -214,8 +214,8 @@ async function confirmPayment(){
     const out = await call("view");
     if(out.ok && out.data.order.payment_status === "paid"){ render(out.data.order); return; }
   }
-  $("msg").textContent = "This is taking longer than usual. Reload this page in a few minutes. If you finished paying, do not pay again.";
-  $("pay").disabled = false;
+  // Pay stays off: Stripe only sends people back here once they have paid.
+  $("msg").textContent = "This is taking longer than usual. You do not need to pay again. Reload this page in a few minutes.";
 }
 
 async function decide(action){
