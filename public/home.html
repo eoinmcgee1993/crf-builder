@@ -5,58 +5,25 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <title>StreetSweeperCustoms: graphics kits for the Honda CRF250L</title>
-<meta name="description" content="Pick a design, change every colour and see it on a CRF250L as it turns. Get the print ready cut file for $39.">
+<meta name="description" content="Ready made graphics kits for the Honda CRF250L in any colours, with your number and name. See it on the bike, then download the print ready file.">
 <link rel="canonical" href="https://crf-eta.vercel.app/">
 <meta property="og:title" content="StreetSweeperCustoms: graphics kits for the Honda CRF250L">
-<meta property="og:description" content="Pick a design, change every colour and see it on a CRF250L as it turns. Get the print ready cut file for $39.">
+<meta property="og:description" content="Ready made graphics kits for the Honda CRF250L in any colours, with your number and name. See it on the bike, then download the print ready file.">
 <meta property="og:image" content="https://crf-eta.vercel.app/range-kits/share.jpg">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Inter:wght@400;500;600&family=Black+Ops+One&family=Racing+Sans+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&family=Black+Ops+One&family=Racing+Sans+One&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
-<style>
-#show{position:relative;height:min(66vh,680px);min-height:400px;overflow:hidden;background:#3a3b3a;touch-action:pan-y;cursor:grab}
-#show:active{cursor:grabbing}
-#show canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.say{display:flex;gap:20px 48px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:30px clamp(16px,3vw,40px) 0}
-.page .say h1{font-size:clamp(36px,4.3vw,62px)}
-.say div{display:flex;gap:12px;flex-wrap:wrap}
-main{padding:0 clamp(16px,3vw,40px)}
-section{max-width:1360px;margin:0 auto;padding:clamp(48px,7vw,92px) 0}
-section+section{border-top:1px solid var(--line)}
-h2{font-size:clamp(28px,3.2vw,42px)}
-.lede{max-width:62ch;color:var(--mute);margin-top:14px!important}
-.range{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;margin-top:30px}
-.range a{position:relative;display:block;overflow:hidden;background:#2a2c2d;text-decoration:none;grid-column:span 3;aspect-ratio:4/3}
-.range a:nth-child(1){grid-area:span 2/span 6;aspect-ratio:auto}.range a:nth-child(n+6){grid-column:span 4}
-.range img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.range b{position:absolute;left:0;bottom:0;padding:7px 12px;background:#121316;font:600 17px/1.2 Oswald,sans-serif}
-.range a:hover b{background:var(--red)}
-.how{display:grid;grid-template-columns:5fr 7fr;gap:clamp(28px,5vw,80px);align-items:start}
-.how img{width:100%;height:auto;display:block}
-.how figcaption{font-size:14px;color:var(--mute);margin-top:8px}.how figure{margin:0}
-ol{margin:26px 0 0;padding:0 0 0 1.5em}ol li{padding:0 0 20px 8px;max-width:58ch}ol li::marker{font:600 20px Oswald,sans-serif;color:#ff6a5f}ol b{display:block;font-weight:600}
-ol span{color:var(--mute)}
-.spec{display:grid;grid-template-columns:4fr 8fr;gap:clamp(24px,5vw,80px)}
-dl{margin:0;display:grid;grid-template-columns:minmax(120px,1fr) 3fr}
-dt,dd{margin:0;padding:13px 0;border-top:1px solid var(--line)}dt{color:var(--mute);padding-right:16px}
-.price{font:600 clamp(52px,6vw,84px)/1 Oswald,sans-serif;margin-top:20px!important}
-.wear{display:grid;grid-template-columns:7fr 5fr;gap:clamp(24px,5vw,80px);align-items:center}
-.wear .pair{display:grid;grid-template-columns:3fr 2fr;gap:10px;align-items:end}.wear img{width:100%;height:auto;display:block}
-.wear .btn{margin-top:24px}
-.tools p{max-width:64ch}.tools ul{list-style:none;margin:22px 0 0;padding:0}.tools li{border-top:1px solid var(--line)}
-.tools li a{display:grid;grid-template-columns:4fr 8fr;gap:4px 24px;padding:18px 0;text-decoration:none}.tools li a:hover b{text-decoration:underline;text-underline-offset:5px}
-.tools b{font:600 21px/1.3 Oswald,sans-serif}.tools span{color:var(--mute)}
-@media(max-width:760px){#show{height:52svh;min-height:330px}.say div{width:100%}.say .btn{flex:1 1 0;padding:0 12px}.range a,.range a:nth-child(n+6){grid-column:span 6}.range a:nth-child(1),.range a:nth-child(2){grid-area:auto/span 12;aspect-ratio:4/3}.range a:nth-child(2){aspect-ratio:16/9}.how,.spec,.wear,.tools li a{grid-template-columns:1fr}.how figure{order:2}}
-</style>
+<link rel="stylesheet" href="shop.css">
 </head>
-<body class="page">
+<body class="page shop">
+<p class="strip-top">$39 for the whole kit file. Download it as soon as your payment is confirmed.</p>
 <header class="site-head">
   <a class="logo" href="/" aria-label="StreetSweeperCustoms, home"><img src="brand/wordmark.png" alt="StreetSweeperCustoms" width="454" height="150"></a>
   <nav class="site-nav" aria-label="Site sections">
-    <a href="./designs.html">Designs</a>
-    <a href="./studio.html">Photo mix</a>
-    <a href="./index.html">Panel builder</a>
+    <a href="./designs.html">Kits</a>
+    <a href="./studio.html">Own pictures</a>
+    <a href="./index.html">Builder</a>
     <a href="./apparel.html">Racewear</a>
     <a href="./sprockets.html">Gearing</a>
     <a href="./ecu.html">ECU</a>
@@ -64,69 +31,71 @@ dt,dd{margin:0;padding:13px 0;border-top:1px solid var(--line)}dt{color:var(--mu
     <a href="./help.html">Help</a>
   </nav>
 </header>
-<div id="show" tabindex="0" role="img" aria-label="A CRF250L in a custom wrap, turning on a turntable. Drag, or use the left and right arrow keys, to turn it.">
-  <canvas id="cv"></canvas>
-</div>
-<div class="say"><h1>Your CRF250L, wrapped the way you want it</h1><div><a class="btn go" href="./designs.html">Pick a design</a><a class="btn" href="./studio.html">Mix my own pictures</a></div></div>
+<section class="hero" aria-roledescription="carousel" aria-label="Kits on the bike">
+  <div class="shots"><img src="range-kits/hero-1.webp" srcset="range-kits/hero-1-s.webp 1000w, range-kits/hero-1.webp 1800w" sizes="(max-width:820px) 100vw, 72vw" width="1800" height="1200" alt="CRF250L wearing the Cinder kit in Classic" fetchpriority="high"><img src="range-kits/hero-2.webp" srcset="range-kits/hero-2-s.webp 1000w, range-kits/hero-2.webp 1800w" sizes="(max-width:820px) 100vw, 72vw" width="1800" height="1200" alt="CRF250L wearing the Hazard kit in Warning" loading="lazy" hidden><img src="range-kits/hero-3.webp" srcset="range-kits/hero-3-s.webp 1000w, range-kits/hero-3.webp 1800w" sizes="(max-width:820px) 100vw, 72vw" width="1800" height="1200" alt="CRF250L wearing the Fault kit in Ultraviolet" loading="lazy" hidden><img src="range-kits/hero-4.webp" srcset="range-kits/hero-4-s.webp 1000w, range-kits/hero-4.webp 1800w" sizes="(max-width:820px) 100vw, 72vw" width="1800" height="1200" alt="CRF250L wearing the Switchback kit in Pink slip" loading="lazy" hidden></div>
+  <div class="words"><h1>Graphics kits for the CRF250L</h1><p>Pick a design. Make it yours.</p><a class="btn go" id="start" href="./kit.html?d=cinder">Start now</a>
+  <p class="which"><a id="which" href="./kit.html?d=cinder"><b>Cinder</b> Classic</a></p>
+  <div class="steps"><span id="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span><button type="button" id="prev" aria-label="Previous kit">‹</button><button type="button" id="next" aria-label="Next kit">›</button></div></div>
+</section>
 <main>
-<section>
-  <h2>Eight designs, any colours</h2>
-  <p class="lede">Open one and the bike wears it. Change all five colours, add your number and name, and turn it round before you spend anything.</p>
-  <div class="range">
-    <a href="./designs.html?d=fault"><img src="range-kits/fault.webp" alt="Fault design on a CRF250L" width="960" height="720"><b>Fault</b></a>
-    <a href="./designs.html?d=contour"><img src="range-kits/contour.webp" alt="Contour design on a CRF250L" width="960" height="720"><b>Contour</b></a>
-    <a href="./designs.html?d=redline"><img src="range-kits/redline.webp" alt="Redline design on a CRF250L" width="960" height="720" loading="lazy"><b>Redline</b></a>
-    <a href="./designs.html?d=cinder"><img src="range-kits/cinder.webp" alt="Cinder design on a CRF250L" width="960" height="720" loading="lazy"><b>Cinder</b></a>
-    <a href="./designs.html?d=static"><img src="range-kits/static.webp" alt="Static design on a CRF250L" width="960" height="720" loading="lazy"><b>Static</b></a>
-    <a href="./designs.html?d=switchback"><img src="range-kits/switchback.webp" alt="Switchback design on a CRF250L" width="960" height="720" loading="lazy"><b>Switchback</b></a>
-    <a href="./designs.html?d=hazard"><img src="range-kits/hazard.webp" alt="Hazard design on a CRF250L" width="960" height="720" loading="lazy"><b>Hazard</b></a>
-    <a href="./designs.html?d=scales"><img src="range-kits/scales.webp" alt="Scales design on a CRF250L" width="960" height="720" loading="lazy"><b>Scales</b></a>
-  </div>
-</section>
-<section class="how">
-  <figure><img src="kits/printed-sheet.jpg" alt="A sheet of cut vinyl panels" loading="lazy"><figcaption>An illustration of a printed sheet, not a photograph of a customer's kit.</figcaption></figure>
-  <div>
-    <h2>From screen to bike</h2>
-    <ol>
-      <li><b>Pick a design, or mix your own pictures</b><span>Both start from the same cut lines, so both will print.</span></li>
-      <li><b>Make it yours on the bike</b><span>Colours, number and name change as you choose them. Nobody has to send you a proof.</span></li>
-      <li><b>Pay and download the file</b><span>It is released as soon as your payment is confirmed.</span></li>
-      <li><b>Have it printed near you</b><span>Take it to any shop that prints and cuts vinyl. No postage, no customs.</span></li>
-    </ol>
-  </div>
-</section>
-<section class="spec">
-  <div><h2>What you get</h2><p class="price">$39</p><p class="lede">One payment for the whole kit file. Printing is paid to your printer.</p></div>
-  <dl>
-    <dt>Fits</dt><dd>Honda CRF250L, 2012 to 2020</dd>
-    <dt>Pieces</dt><dd>15, covering the headlight mask, front fender, shrouds, side panels, tail and fork guards</dd>
-    <dt>File</dt><dd>SVG at full size. The ready made designs are vector shapes. Numbers, names and your own pictures go in as high resolution images</dd>
-    <dt>Sheet</dt><dd>238 by 146 cm</dd>
-    <dt>Bleed</dt><dd>3 mm past every cut line</dd>
-    <dt>Cut lines</dt><dd>On their own layer in magenta, named CutContour, which is what print shops look for</dd>
-  </dl>
-</section>
-<section class="wear">
-  <div class="pair"><img src="range/ghostflame-worn-back.jpg" alt="Ghost Flame race jersey from the back" loading="lazy"><img src="range/stormveil-worn-front.jpg" alt="Stormveil race jersey from the front" loading="lazy"></div>
-  <div><h2>Kit for the rider too</h2><p class="lede">Race jerseys with each rider's own name and number, in our designs or yours. You check and approve everything before you pay.</p><a class="btn" href="./apparel.html">Build your race kit</a></div>
-</section>
-<section class="tools">
-  <h2>Free tools for the same bike</h2>
-  <ul>
-    <li><a href="./sprockets.html"><b>Sprocket and gearing calculator</b><span>What a sprocket swap does to your ratio, chain length and speedo, worked from your own numbers.</span></a></li>
-    <li><a href="./ecu.html"><b>ECU base file builder</b><span>Fuel corrections and features for a naturally aspirated CRF on pump gas.</span></a></li>
-    <li><a href="./mods.html"><b>Modifications guide</b><span>What each part does to the fuel map, with measured figures kept apart from sellers' claims.</span></a></li>
-    <li><a href="./index.html"><b>Panel builder</b><span>Put different artwork on each panel and place it by hand on the real cut lines.</span></a></li>
-  </ul>
-</section>
+<section><h2>Shop by type</h2>
+  <div class="cats">
+    <a href="./designs.html"><img src="range-kits/hero-2-s.webp" alt="" width="1000" height="667"><b>Ready made kits</b><span>Eight designs, any colours</span></a>
+    <a href="./studio.html"><img src="range-kits/hero-3-s.webp" alt="" width="1000" height="667"><b>Your own pictures</b><span>Mixed into one full kit</span></a>
+    <a href="./index.html"><img src="kits/printed-sheet.jpg" alt="" loading="lazy"><b>Panel builder</b><span>Place art on every panel</span></a>
+    <a href="./apparel.html"><img src="range/ghostflame-worn-back.jpg" alt="" loading="lazy"><b>Racewear</b><span>Jerseys with your name</span></a>
+  </div></section>
+<section><div class="top"><h2>Ready made kits</h2><a href="./designs.html">See all eight</a></div><p class="red">Fits the Honda CRF250L, 2012 to 2020</p>
+  <div class="row"><article class="card"><a class="pic" href="./kit.html?d=fault" tabindex="-1" aria-hidden="true"><img src="range-kits/fault-0.webp" alt="" width="840" height="580" loading="lazy"></a>
+<div class="chips"><a href="./kit.html?d=fault&w=0" data-pic="range-kits/fault-0.webp" aria-label="Fault in Ultraviolet"><img src="range-kits/fault-0-chip.webp" alt="" width="200" height="144" loading="lazy"></a><a href="./kit.html?d=fault&w=1" data-pic="range-kits/fault-1.webp" aria-label="Fault in Ember"><img src="range-kits/fault-1-chip.webp" alt="" width="200" height="144" loading="lazy"></a><a href="./kit.html?d=fault&w=2" data-pic="range-kits/fault-2.webp" aria-label="Fault in Glacier"><img src="range-kits/fault-2-chip.webp" alt="" width="200" height="144" loading="lazy"></a><a href="./kit.html?d=fault&w=3" data-pic="range-kits/fault-3.webp" aria-label="Fault in Slate"><img src="range-kits/fault-3-chip.webp" alt="" width="200" height="144" loading="lazy"></a></div><h3><a href="./kit.html?d=fault">Fault graphics kit</a></h3><p>$39</p></article><article class="card"><a class="pic" href="./kit.html?d=cinder" tabindex="-1" aria-hidden="true"><img src="range-kits/cinder-0.webp" alt="" width="840" height="580" loading="lazy"></a>
+<div class="chips"><a href="./kit.html?d=cinder&w=0" data-pic="range-kits/cinder-0.webp" aria-label="Cinder in Classic"><img src="range-kits/cinder-0-chip.webp" alt="" width="200" height="144" loading="lazy"></a><a href="./kit.html?d=cinder&w=1" data-pic="range-kits/cinder-1.webp" aria-label="Cinder in Cold burn"><img src="range-kits/cinder-1-chip.webp" alt="" width="200" height="144" loading="lazy"></a><a href="./kit.html?d=cinder&w=2" data-pic="range-kits/cinder-2.webp" aria-label="Cinder in Toxic"><img src="range-kits/cinder-2-chip.webp" alt="" width="200" height="144" loading="lazy"></a><a href="./kit.html?d=cinder&w=3" data-pic="range-kits/cinder-3.webp" aria-label="Cinder in Bone"><img src="range-kits/cinder-3-chip.webp" alt="" width="200" height="144" loading="lazy"></a></div><h3><a href="./kit.html?d=cinder">Cinder graphics kit</a></h3><p>$39</p></article><article class="card"><a class="pic" href="./kit.html?d=hazard" tabindex="-1" aria-hidden="true"><img src="range-kits/hazard-0.webp" alt="" width="840" height="580" loading="lazy"></a>
+<div class="chips"><a href="./kit.html?d=hazard&w=0" data-pic="range-kits/hazard-0.webp" aria-label="Hazard in Warning"><img src="range-kits/hazard-0-chip.webp" alt="" width="200" height="144" loading="lazy"></a><a href="./kit.html?d=hazard&w=1" data-pic="range-kits/hazard-1.webp" aria-label="Hazard in Roadworks"><img src="range-kits/hazard-1-chip.webp" alt="" width="200" height="144" loading="lazy"></a><a href="./kit.html?d=hazard&w=2" data-pic="range-kits/hazard-2.webp" aria-label="Hazard in Quarantine"><img src="range-kits/hazard-2-chip.webp" alt="" width="200" height="144" loading="lazy"></a><a href="./kit.html?d=hazard&w=3" data-pic="range-kits/hazard-3.webp" aria-label="Hazard in Rescue"><img src="range-kits/hazard-3-chip.webp" alt="" width="200" height="144" loading="lazy"></a></div><h3><a href="./kit.html?d=hazard">Hazard graphics kit</a></h3><p>$39</p></article><article class="card"><a class="pic" href="./kit.html?d=static" tabindex="-1" aria-hidden="true"><img src="range-kits/static-0.webp" alt="" width="840" height="580" loading="lazy"></a>
+<div class="chips"><a href="./kit.html?d=static&w=0" data-pic="range-kits/static-0.webp" aria-label="Static in Signal"><img src="range-kits/static-0-chip.webp" alt="" width="200" height="144" loading="lazy"></a><a href="./kit.html?d=static&w=1" data-pic="range-kits/static-1.webp" aria-label="Static in Night TV"><img src="range-kits/static-1-chip.webp" alt="" width="200" height="144" loading="lazy"></a><a href="./kit.html?d=static&w=2" data-pic="range-kits/static-2.webp" aria-label="Static in Mustard"><img src="range-kits/static-2-chip.webp" alt="" width="200" height="144" loading="lazy"></a><a href="./kit.html?d=static&w=3" data-pic="range-kits/static-3.webp" aria-label="Static in Mono"><img src="range-kits/static-3-chip.webp" alt="" width="200" height="144" loading="lazy"></a></div><h3><a href="./kit.html?d=static">Static graphics kit</a></h3><p>$39</p></article></div></section>
+<section class="mid"><h2>Build your dream bike today</h2><p class="lede">Start from a plain white CRF250L. Slide to see what one kit does to it.</p>
+  <div class="ba" id="ba"><img src="bike/photo/right-white.webp" alt="The bike with plain white plastics" width="1800" height="1200" loading="lazy"><img class="over" src="range-kits/after.webp" alt="The same bike wearing the Fault kit" width="1800" height="1200" loading="lazy"><i></i><input type="range" min="0" max="100" value="50" aria-label="Slide between before and after"><b>Before</b><b>After</b></div>
+  <div class="close">
+    <figure><img src="range-kits/close-mask.webp" alt="" width="750" height="660" loading="lazy"><figcaption>Headlight mask and fender</figcaption></figure>
+    <figure><img src="range-kits/close-number.webp" alt="" width="750" height="660" loading="lazy"><figcaption>Your race number</figcaption></figure>
+    <figure><img src="range-kits/close-shroud.webp" alt="" width="750" height="660" loading="lazy"><figcaption>Shrouds</figcaption></figure>
+    <figure><img src="range-kits/close-tail.webp" alt="" width="750" height="660" loading="lazy"><figcaption>Side panels and tail</figcaption></figure>
+  </div></section>
 </main>
-<footer class="foot">StreetSweeperCustoms. Not connected to or endorsed by Honda. The pictures of the bike were made with AI, guided by our own 3D model. Workshop photograph: <a href="https://polyhaven.com/a/autoshop_01">Autoshop 01, Poly Haven</a>.</footer>
-<script src="bike/workshop.js"></script>
+<section class="band"><div><h2>Made for one bike, not every bike</h2><p>All 15 pieces are drawn for the CRF250L from 2012 to 2020. You see your colours, number and name on it before you pay, and you can change them as often as you like.</p><a class="btn go" href="./designs.html">Choose a kit</a></div></section>
+<main>
+<section><h2>How it works</h2>
+  <ol class="how">
+    <li><b>Choose a design</b>Take one of ours, or mix your own pictures into one.</li>
+    <li><b>Make it yours</b>Change five colours and add your number and name. The photo changes as you do.</li>
+    <li><b>Pay and download</b>The full size cut file is released once your payment is confirmed.</li>
+    <li><b>Print it near you</b>Any shop that prints and cuts vinyl can use it. Printing is paid to them.</li>
+  </ol></section>
+<section class="spec"><div><h2>What you get</h2><p class="price">$39</p><p class="lede">One payment for the whole kit file.</p><a class="btn go" href="./designs.html">Choose a kit</a></div>
+  <dl><dt>Fits</dt><dd>Honda CRF250L, 2012 to 2020</dd><dt>Pieces</dt><dd>15: headlight mask, front fender, shrouds, side panels, tail and fork guards</dd><dt>File</dt><dd>SVG at full size. The designs are vector shapes. Numbers, names and your own pictures go in as high resolution images</dd><dt>Sheet</dt><dd>238 by 146 cm, with 3 mm of bleed past every cut</dd><dt>Cut lines</dt><dd>On their own layer in magenta, named CutContour, which is what print shops look for</dd></dl></section>
+<section class="wear"><div class="pair"><img src="range/ghostflame-worn-back.jpg" alt="Ghost Flame race jersey from the back" loading="lazy"><img src="range/stormveil-worn-front.jpg" alt="Stormveil race jersey from the front" loading="lazy"></div>
+  <div><h2>Complete the look</h2><p class="lede">Race jerseys with each rider's own name and number, in our designs or yours. You check and approve everything before you pay.</p><a class="btn" href="./apparel.html">Build your race kit</a></div></section>
+<section><h2>Free tools for the same bike</h2>
+  <div class="tools"><a href="./sprockets.html"><b>Gearing calculator</b>What a sprocket swap does to your ratio, chain and speedo.</a><a href="./ecu.html"><b>ECU base file</b>Fuel corrections for a naturally aspirated CRF on pump gas.</a><a href="./mods.html"><b>Mods guide</b>Measured figures, kept apart from sellers' claims.</a><a href="./help.html"><b>Printing and fitting</b>What to ask the printer for, and how to fit it.</a></div></section>
+</main>
+<footer class="foot"><div><img src="brand/wordmark.png" alt="StreetSweeperCustoms" width="454" height="150" loading="lazy"><p>Graphics kit files for the Honda CRF250L. Not connected to or endorsed by Honda.</p><p>The pictures of the bike were made with AI, guided by our own 3D model. The designs on it are the real artwork from the file you buy.</p></div>
+<nav aria-label="More pages"><b>Shop</b><a href="./designs.html">Ready made kits</a><a href="./studio.html">Your own pictures</a><a href="./index.html">Panel builder</a><a href="./apparel.html">Racewear</a></nav>
+<nav aria-label="Help and tools"><b>Help and tools</b><a href="./help.html">Printing and fitting</a><a href="./sprockets.html">Gearing calculator</a><a href="./ecu.html">ECU base file</a><a href="./mods.html">Mods guide</a></nav></footer>
 <script>
-Workshop.create({
-  canvas: document.getElementById('cv'), stage: document.getElementById('show'), wrapped: true, spin: true, start: 16,
-  files: (navigator.connection?.saveData ? 'abc' : 'abcdef').split(''),
-});
+{
+const S = [['cinder',0,'Cinder','Classic'],['hazard',0,'Hazard','Warning'],['fault',0,'Fault','Ultraviolet'],['switchback',2,'Switchback','Pink slip']];
+const $ = i => document.getElementById(i), pics = [...document.querySelectorAll('.shots img')], dots = [...$('dots').children]; let at = 0;
+const go = n => { at = (n + 4)%4; pics.forEach((p, i) => p.hidden = i !== at); dots.forEach((d, i) => d.classList.toggle('on', i === at)); const [id, w, name, way] = S[at], to = `./kit.html?d=${id}${w ? '&w=' + w : ''}`; $('start').href = $('which').href = to; $('which').innerHTML = `<b>${name}</b> ${way}`; };
+$('prev').onclick = () => go(at-1); $('next').onclick = () => go(at+1);
+let x0 = null; const box = document.querySelector('.shots');
+box.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive:true});
+box.addEventListener('touchend', e => { const d = e.changedTouches[0].clientX - x0; if(Math.abs(d) > 40) go(at + (d < 0 ? 1 : -1)); });
+const ba = $('ba'); ba.querySelector('input').oninput = e => ba.style.setProperty('--cut', e.target.value + '%');
+}
+</script>
+<script>
+// A colour thumbnail shows that colour on the card, and opens it when pressed.
+for(const c of document.querySelectorAll('.card')){ const big = c.querySelector('.pic img'), first = big.src;
+  for(const a of c.querySelectorAll('.chips a')) a.onpointerenter = a.onfocus = () => { big.src = a.dataset.pic; };
+  c.onpointerleave = () => { if(matchMedia('(hover:hover)').matches) big.src = first; }; }
 </script>
 </body>
 </html>

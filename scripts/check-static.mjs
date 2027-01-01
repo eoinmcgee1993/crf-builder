@@ -12,6 +12,7 @@ const files = [
   "public/studio.html",
   "public/home.html",
   "public/designs.html",
+  "public/kit.html",
   "public/help.html",
 ];
 

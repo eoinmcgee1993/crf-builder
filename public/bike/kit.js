@@ -36,16 +36,18 @@ function label(c, t, pal){                            // centred on 0,0
 }
 
 /* ---- what the bike wears: right side, then left side ---- */
-async function artOf(d, below){
-  d.base ??= await (async () => { const b = mk(AW, AH), x = b.getContext('2d'); if(below) x.drawImage(await below(d, .5, [0,0,ART_W,AH*2]), 0, 0); else { x.fillStyle = d.base0; x.fillRect(0, 0, AW, AH); } x.drawImage(await svgImage(d.over, AW, ART_H/2), 0, 0); return b; })();
+// `z` is the scale: .5 for the moving bike, 1 for the studio photos.
+async function artOf(d, below, z = .5){
+  const w = Math.round(ART_W*z), h = z === .5 ? AH : Math.round(ART_H*z), made = d.made ??= {};
+  const base = made[z] ??= await (async () => { const b = mk(w, h), x = b.getContext('2d'); if(below) x.drawImage(await below(d, z, [0,0,ART_W,h/z]), 0, 0); else { x.fillStyle = d.base0; x.fillRect(0, 0, w, h); } x.drawImage(await svgImage(d.over, w, ART_H*z), 0, 0); return b; })();
   await Promise.all(LABELS(d).map(t => document.fonts.load(`40px ${t.font}`, t.txt).catch(() => {})));
-  const both = mk(AW*2, AH), c = both.getContext('2d', {willReadFrequently:true});
+  const both = mk(w*2, h), c = both.getContext('2d', {willReadFrequently:true});
   for(let side=0; side<2; side++){
-    c.drawImage(d.base, side*AW, 0);
-    for(const t of LABELS(d)){ c.save(); c.translate(side*AW + t.x/2, t.y/2); c.scale(side ? -.5 : .5, .5); c.rotate((t.tilt||0)*(side ? -1 : 1)*Math.PI/180); label(c, t, d.pal); c.restore(); }
+    c.drawImage(base, side*w, 0);
+    for(const t of LABELS(d)){ c.save(); c.translate(side*w + t.x*z, t.y*z); c.scale(side ? -z : z, z); c.rotate((t.tilt||0)*(side ? -1 : 1)*Math.PI/180); label(c, t, d.pal); c.restore(); }
   }
-  d.both = both;
-  return c.getImageData(0, 0, AW*2, AH);
+  if(z === .5) d.both = both;
+  return c.getImageData(0, 0, w*2, h);
 }
 
 /* ---- to the cut sheet ----
@@ -72,6 +74,7 @@ async function flat(d, below){
   return `<image x="${rx}" y="${ry}" width="${rw}" height="${rh}" preserveAspectRatio="none" xlink:href="${img}"/>`;
 }
 async function kit(d, below){
+  if(!d.both) await artOf(d, below);
   let picture = '';
   if(below) picture = await flat(d, below);
   let defs = `<g id="sd"><rect width="${ART_W}" height="${ART_H}" fill="${d.base0 || hex(d.pal.dark)}"/>${picture}${d.over}</g>`;
