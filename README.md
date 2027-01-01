@@ -6,8 +6,12 @@ CRF Builder contains the customer-facing CRF250L/300L graphics kit and custom ra
 
 The live storefront is still the plain HTML site in `public/`:
 
+- `home.html`: the front page, served at `/`. Its bike is a ready made spin in `public/bike/workshop/front/`, so it costs no work on the phone
+- `designs.html`: eight ready made designs, drawn as vector shapes from five colours in `designs.js`. Every choice is in the address, so a design can be shared as a link. "Order this kit" hands it to `index.html#studio`
+- `help.html`: what the file is, what to ask a printer for, and how to fit a kit
+- `site.css`: the links between pages, and the styles of the three pages above. `bike/kit.js`: from a design to what the bike wears and what is cut, shared by `designs.html` and `studio.html`
 - `index.html`: graphics kit builder and digital kit checkout
-- `studio.html`: decal studio. Mixes up to six pictures into one wrap and shows it on a stock CRF250L that turns through 360 degrees; "Order this kit" hands the design to `index.html#studio`. The turntable is `public/bike/workshop.js`, shared with the kit builder's "On the bike" preview; its pictures are in `public/bike/workshop/` (`show` for the ready wrapped bike at the top of the kit builder, `full` for large screens, `phone` for small ones, `hd` for the sharp picture when the bike stops). When the AI designer is on, `app/api/wrap` designs the wrap from the pictures and the customer's words, and changes it on request; when it is off or fails, the page mixes the pictures in the browser instead. `studio-ai.js` filters the drawing before it can reach an order file
+- `studio.html`: decal studio. Mixes up to six pictures into one wrap and shows it on a stock CRF250L that turns through 360 degrees; "Order this kit" hands the design to `index.html#studio`. The turntable is `public/bike/workshop.js`, shared with the kit builder's "On the bike" preview; its pictures are in `public/bike/workshop/` (`full` for large screens, `phone` for small ones, `hd` for the sharp picture when the bike stops). When the AI designer is on, `app/api/wrap` designs the wrap from the pictures and the customer's words, and changes it on request; when it is off or fails, the page mixes the pictures in the browser instead. `studio-ai.js` filters the drawing before it can reach an order file
 - `apparel.html`: custom racewear order builder
 - `approve.html`: customer artwork approval and change requests
 - `desk.html`: unlinked operator order desk, protected by an operator key and marked noindex

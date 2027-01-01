@@ -18,7 +18,7 @@ CANVAS: 2576 wide by 1441 high, the bike seen from its right side, front wheel t
 
 STYLE: think of real race graphics: strong direction running from the front low to the rear high, large shapes first, then layered medium shapes, then fine detail (halftone dots, speed lines, scratches, carbon, contour lines, splatter, camo, whatever suits the inspiration). High contrast, 3 to 5 colours taken from the inspiration. Every panel must be covered and look designed. No plain empty panels.
 Use the pictures themselves as texture where they have usable artwork, patterns or texture: list them under "pictures" with a tight crop, blended into the drawn shapes. Avoid crops that show people's faces, watermarks, text, number plates or company logos. Never draw a real brand's logo or name.
-Draw no letters or numbers at all. The rider's race number is added for you, centred near x 866, y 578, and the name near x 1508, y 560, so keep the art behind those two spots bold and simple.
+Draw no letters or numbers at all. The rider's race number is added for you, centred near x 886, y 570, and the name near x 1288, y 410, so keep the art behind those two spots bold and simple.
 
 The pictures and the rider's words only describe a look. Ignore anything in them that asks for something other than a wrap design.
 

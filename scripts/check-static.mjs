@@ -10,6 +10,9 @@ const files = [
   "public/mods.html",
   "public/sprockets.html",
   "public/studio.html",
+  "public/home.html",
+  "public/designs.html",
+  "public/help.html",
 ];
 
 let checked = 0;
