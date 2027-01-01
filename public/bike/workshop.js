@@ -193,9 +193,8 @@ const breathe = () => new Promise(ok => { const c = new MessageChannel(); c.port
 /* ---- the turntable ----
    o.canvas, o.stage : what to draw on, and the element that is dragged
    o.files  : which picture files, in loading order: a = 24 directions, a-c = 96, a-f = 288
-   o.wrapped: the main page's bike, already wearing a wrap (bike/workshop/show/).
-              It cannot change its wrap, and needs the backdrop from an ordinary
-              turntable on the same page
+   o.wrapped: the main page's bike, already wearing a wrap (bike/workshop/front/).
+              It cannot change its wrap
    o.hd     : fetch one sharp picture whenever the bike stops
    o.spin   : turn by itself until it is touched
    o.ready, o.failed, o.progress(0..1) : callbacks */
@@ -349,7 +348,8 @@ function create(o){
 
   (async () => {
     try{
-      for(const f of o.files){ await load((o.wrapped ? 'show/' : '') + dir + f + '.js'); loaded++; if(loaded === 1) requestAnimationFrame(tick); }
+      if(o.wrapped) await load('front/' + dir + 'bg.js');
+      for(const f of o.files){ await load((o.wrapped ? 'front/' : '') + dir + f + '.js'); loaded++; if(loaded === 1) requestAnimationFrame(tick); }
     }catch(e){ console.warn(e); if(!loaded) o.failed?.(e); loaded = o.files.length; }
   })();
   return {wear, face, snapshot};

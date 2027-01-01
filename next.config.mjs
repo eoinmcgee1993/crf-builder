@@ -7,12 +7,12 @@
 // These rewrites keep the URLs the storefront already uses — /apparel, /ecu,
 // /mods, /approve, /desk and / — so links already in the wild keep working
 // through the cutover. They are `beforeFiles` because / has to reach
-// public/index.html rather than app/page.tsx; an ordinary rewrite loses to the
+// public/home.html rather than app/page.tsx; an ordinary rewrite loses to the
 // filesystem and the placeholder would win.
 //
 // To cut a page over: build it in the app router, delete its line here, and
 // delete its file from public/. One page at a time, and nothing else moves.
-const STATIC_PAGES = ["apparel", "ecu", "mods", "approve", "desk", "sprockets", "studio"];
+const STATIC_PAGES = ["apparel", "ecu", "mods", "approve", "desk", "sprockets", "studio", "home", "designs", "help"];
 
 const nextConfig = {
   images: {
@@ -21,7 +21,7 @@ const nextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
-        { source: "/", destination: "/index.html" },
+        { source: "/", destination: "/home.html" },
         ...STATIC_PAGES.map((p) => ({
           source: `/${p}`,
           destination: `/${p}.html`,

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<title>StreetSweeperCustoms — Decal Studio</title>
+<title>StreetSweeperCustoms — Photo mix</title>
 <meta name="description" content="Mix your own pictures into one wrap for the Honda CRF250L, turn the bike to see it from every side, then order the kit.">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;600&family=Black+Ops+One&family=Racing+Sans+One&display=swap');
@@ -39,7 +39,7 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 @media(max-width:560px){header{padding:6px 12px}header img{height:30px}#desk{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}#in{gap:8px}#num{width:5.2rem}#after button{font-size:.9375rem;padding:0 4px}button,.add{padding:0 12px}}
 @media(prefers-reduced-motion:reduce){#load{transition:none}}
 </style></head><body>
-<header><a href="./index.html" aria-label="StreetSweeperCustoms, back to the kit builder"><img src="brand/wordmark.png" alt="" width="454" height="150"></a><h1>Decal studio</h1><a href="./index.html">Kit builder</a></header>
+<header><a href="/" aria-label="StreetSweeperCustoms, home"><img src="brand/wordmark.png" alt="" width="454" height="150"></a><h1>Photo mix</h1><a href="./designs.html">Designs</a></header>
 <main id="stage" tabindex="0" aria-label="A Honda CRF250L on a turntable. Drag, or use the left and right arrow keys, to turn it."><canvas id="cv"></canvas><div id="load">Opening the workshop…</div><div id="say" role="status" hidden></div><div id="bar"></div><button id="cr" type="button">Credits</button></main>
 <section id="desk" aria-label="Your wrap"><div id="in">
 <div class="row"><label class="add"><span id="addt">Add your pictures</span><input id="file" type="file" accept="image/*" multiple></label><div id="thumbs" class="strip"></div></div>
@@ -52,14 +52,13 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 <dialog id="cd"><p>The pictures of the bike were made with AI, guided by our own 3D model of a stock CRF250L.</p><p>Workshop photograph: <a href="https://polyhaven.com/a/autoshop_01" target="_blank" rel="noopener">Autoshop 01, Poly Haven</a>. Not connected to or endorsed by any motorcycle maker.</p><button id="cx">Close</button></dialog>
 <dialog id="dlg"><img id="shot" alt="The bike wearing your wrap"><p>You can also press and hold the picture to save it.</p><div class="row"><a class="go" id="dl" download="my-crf250l-wrap.jpg">Download</a><button id="dx">Close</button></div></dialog>
 <script src="bike/workshop.js"></script>
+<script src="bike/kit.js"></script>
 <script src="studio-ai.js"></script>
 <script>
 {
-const {ART_W, ART_H, AW, AH, CUT, otherHalf, inverse} = Workshop, $ = i => document.getElementById(i);
-const mk = (w, h) => Object.assign(document.createElement('canvas'), {width:Math.round(w), height:Math.round(h)});
+const {ART_W, ART_H} = Workshop, {mk, hex, rgb, svgImage} = Kit, $ = i => document.getElementById(i);
 
 /* ---- colour ---- */
-const hex = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 const lum = c => (c[0]*.3 + c[1]*.59 + c[2]*.11)/255;
 const mix = (a, b, t) => a.map((v, i) => v + (b[i]-v)*t);
 const hue = ([r, g, b]) => { const x = Math.max(r,g,b), d = x - Math.min(r,g,b); return !d ? 0 : 60*(x === r ? ((g-b)/d+6)%6 : x === g ? (b-r)/d+2 : (r-g)/d+4); };
@@ -91,7 +90,6 @@ function palette(pics){
    back, high, and the pictures change over inside the panels rather than at
    their edges: that is what makes it one design and not a picture per panel. */
 const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s>>>15, 1 | s); t = t + Math.imul(t ^ t>>>7, 61 | t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; };
-const REGION = [130, 100, 2270, 1160];           // the part of the artwork any cut piece uses
 // Where the subject of a picture should land: middle of the side panel, of the
 // shroud, of the front fender and mask, and of the tail.
 const SPOTS = [[430,470,620,420],[830,560,700,430],[1390,520,760,520],[1900,440,820,620]];
@@ -196,16 +194,10 @@ function over(d){
   for(let i=0; i<46; i++){ const x = 160 + r()*2100, y = 330 + r()*400, l = 30 + r()*130; s += path([[x,y],[x-l,y-l*.42],[x-l*.5,y-l*.21+2.5+r()*3]], r() < .6 ? light : dark, .75); }
   return s;
 }
-const svgImage = async (body, w, h, box = [0, 0, ART_W, ART_H]) => {
-  const i = new Image(w, h);
-  i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.join(' ')}" width="${w}" height="${h}">${body}</svg>`);
-  await i.decode(); return i;
-};
 
 /* ---- a design from the AI ----
    Same two layers as the mix above: pictures and soft shapes underneath, crisp
    shapes on top. So it is worn, saved and cut in exactly the same way. */
-const rgb = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16));
 function aiPlan(pics, ai){
   const base = rgb(ai.base), hot = rgb(ai.accent);
   return {seed:Math.floor(Math.random()*1e9), pics, ai, soft:StudioAI.clean(ai.svg, 'u'), over:StudioAI.clean(ai.svg_over, 'o'),
@@ -234,87 +226,6 @@ async function aiUnder(d, scale, [rx, ry, rw, rh]){
   return out;
 }
 const below = (d, scale, box) => d.ai ? aiUnder(d, scale, box) : under(d, scale, box);
-
-/* ---- number and name ---- */
-const LABELS = d => [
-  d.num && {id:'tn', txt:d.num, x:866, y:578, font:'"Black Ops One"', size:160, max:232},
-  d.nam && {id:'tw', txt:d.nam, x:1508, y:560, font:'"Racing Sans One"', size:62, max:158, tilt:-6},
-].filter(Boolean);
-function label(c, t, pal){                            // centred on 0,0
-  c.font = `400 100px ${t.font}`;
-  const s = Math.min(t.size, t.max/c.measureText(t.txt).width*100);
-  c.font = `400 ${s}px ${t.font}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-  const m = c.measureText(t.txt), y = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent)/2;
-  c.lineJoin = 'round'; c.strokeStyle = hex(pal.dark); c.lineWidth = s*.26; c.strokeText(t.txt, 0, y);
-  c.strokeStyle = hex(pal.hot); c.lineWidth = s*.1; c.strokeText(t.txt, 0, y);
-  c.fillStyle = '#ffffff'; c.fillText(t.txt, 0, y);
-  return [m.width + s*.3, s*1.15];
-}
-
-/* ---- what the bike wears: right side, then left side ---- */
-async function artOf(d){
-  d.over ??= over(d);
-  d.base ??= await (async () => { const b = mk(AW, AH), x = b.getContext('2d'); x.drawImage(await below(d, .5, [0,0,ART_W,AH*2]), 0, 0); x.drawImage(await svgImage(d.over, AW, ART_H/2), 0, 0); return b; })();
-  await Promise.all(LABELS(d).map(t => document.fonts.load(`40px ${t.font}`, t.txt).catch(() => {})));
-  const both = mk(AW*2, AH), c = both.getContext('2d', {willReadFrequently:true});
-  for(let side=0; side<2; side++){
-    c.drawImage(d.base, side*AW, 0);
-    for(const t of LABELS(d)){ c.save(); c.translate(side*AW + t.x/2, t.y/2); c.scale(side ? -.5 : .5, .5); c.rotate((t.tilt||0)*(side ? -1 : 1)*Math.PI/180); label(c, t, d.pal); c.restore(); }
-  }
-  d.both = both;
-  return c.getImageData(0, 0, AW*2, AH);
-}
-
-/* ---- to the cut sheet ----
-   Pictures go in as one image, shapes as real vector shapes, and every cut
-   piece shows its own part of them through its own matrix. */
-const mx = m => `matrix(${m.map(v => +v.toPrecision(7)).join(' ')})`, use = id => `<use href="#${id}" xlink:href="#${id}"/>`;
-// The order service refuses a file that looks as if it holds a script, and a
-// long image can spell "on...=" by accident.
-const SAFE = s => !/on[a-z]+\s*=/i.test(s);
-async function kit(d){
-  // Outside the cut pieces nothing is printed, so leave it plain: the room in
-  // the file goes to detail that is.
-  const PATHS = await cutPaths(), [rx, ry, rw, rh] = REGION, big = navigator.deviceMemory && navigator.deviceMemory < 4 ? 1.4 : 2;
-  const full = await below(d, big, REGION), keep = mk(full.width, full.height), k = keep.getContext('2d');
-  k.setTransform(big, 0, 0, big, -rx*big, -ry*big);
-  for(const i in CUT.pieces){
-    const p = CUT.pieces[i];
-    for(const m of p.v === 'S' ? [p.m, otherHalf(p)] : [p.m]){ k.save(); k.transform(...m); const q = new Path2D(PATHS[i]); k.fill(q); k.lineWidth = 2400; k.lineJoin = 'round'; k.stroke(q); k.restore(); }
-  }
-  k.setTransform(1,0,0,1,0,0); k.globalCompositeOperation = 'source-in'; k.drawImage(full, 0, 0);
-  k.globalCompositeOperation = 'destination-over'; k.fillStyle = hex(d.pal.dark); k.fillRect(0, 0, keep.width, keep.height);
-  let img, w = keep.width, q = .88;
-  do{ const c = mk(w, w*rh/rw), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(keep, 0, 0, c.width, c.height); img = c.toDataURL('image/jpeg', q); w *= .9; q = Math.max(.74, q-.03); }while(img.length > 1.25e6 || !SAFE(img));
-  let defs = `<g id="sd"><rect width="${ART_W}" height="${ART_H}" fill="${hex(d.pal.dark)}"/><image x="${rx}" y="${ry}" width="${rw}" height="${rh}" preserveAspectRatio="none" xlink:href="${img}"/>${d.over}</g>`;
-  const labels = LABELS(d);
-  for(const t of labels){
-    let s, z = 5;
-    do{ const c = mk(340*z, 230*z), x = c.getContext('2d'); x.translate(c.width/2, c.height/2); x.scale(z, z); label(x, t, d.pal); s = c.toDataURL('image/png'); z *= .93; }while(!SAFE(s));
-    defs += `<image id="${t.id}" x="-170" y="-115" width="340" height="230" xlink:href="${s}"/>`;
-  }
-  const zones = {};
-  for(const id in CUT.kit){
-    zones[id] = CUT.kit[id].map(i => {
-      const p = CUT.pieces[i], side = m => {
-        const M = inverse(m), flip = M[0]*M[3] - M[1]*M[2] < 0;
-        return `<g transform="${mx(M)}">${use('sd')}${labels.map(t => `<g transform="translate(${t.x} ${t.y})${flip ? ' scale(-1 1)' : ''} rotate(${(t.tilt||0)*(flip ? -1 : 1)})">${use(t.id)}</g>`).join('')}</g>`;
-      };
-      let g = side(p.m);
-      if(p.v === 'S'){
-        const [a, b, c, e] = p.bb, z = 600;
-        defs += `<clipPath id="sh${i}a"><rect x="${a-z}" y="${b-z}" width="${p.cx-a+z+50}" height="${e-b+2*z}"/></clipPath><clipPath id="sh${i}b"><rect x="${p.cx}" y="${b-z}" width="${c-p.cx+z}" height="${e-b+2*z}"/></clipPath>`;
-        g = `<g clip-path="url(#sh${i}b)">${g}</g><g clip-path="url(#sh${i}a)">${side(otherHalf(p))}</g>`;
-      }
-      return `<g mask="url(#sm${i})">${g}</g>`;
-    }).join('');
-  }
-  const art = await new Promise(ok => d.both.toBlob(ok, 'image/jpeg', .92));
-  return {at:Date.now(), defs, zones, art, name:(d.ai ? 'AI design ' : 'Photo mix ') + d.seed, finish:'Gloss'};
-}
-// The cut lines live in index.html, which is the one copy of them.
-let cutText;
-const cutPaths = () => cutText ??= fetch('./index.html').then(r => r.text()).then(t => JSON.parse(t.match(/const PATHS\s*=\s*(\[[\s\S]*?\]);/)[1]));
 
 /* ---- page ---- */
 let pics = [], hist = [], busy = false, timer, ai = false;
@@ -365,7 +276,7 @@ for(const [id, name] of [['stormveil','Stormveil'],['ghostflame','Ghost Flame'],
 }
 async function put(d){
   busy = true; ui(); say('Fitting the wrap…', true);
-  try{ const art = await artOf(d); busy = false; ui(); bike.wear(art).catch(e => { console.error(e); say('The wrap could not be fitted. Please try again.'); }); say('Drag the bike to see every side.'); }
+  try{ d.over ??= over(d); const art = await Kit.artOf(d, below); busy = false; ui(); bike.wear(art).catch(e => { console.error(e); say('The wrap could not be fitted. Please try again.'); }); say('Drag the bike to see every side.'); }
   catch(e){ console.error(e); busy = false; hist.pop(); ui(); say('That mix did not work. Please try again.'); }
 }
 // Ask for a design, or for a change to the one the bike is wearing. If the
@@ -397,7 +308,7 @@ let url;
 $('save').onclick = async () => { $('save').disabled = true; try{ const b = await bike.snapshot(); if(url) URL.revokeObjectURL(url); url = URL.createObjectURL(b); $('shot').src = $('dl').href = url; $('dlg').showModal(); }catch(e){ console.error(e); say('The picture could not be saved. Please try again.'); } ui(); };
 $('order').onclick = async () => {
   busy = true; ui(); $('order').textContent = 'Preparing…';
-  try{ await new Promise(r => setTimeout(r, 30)); await Workshop.saveKit(await kit(now())); location.href = './index.html#studio'; }
+  try{ await new Promise(r => setTimeout(r, 30)); await Workshop.saveKit(await Kit.kit({...now(), title:(now().ai ? 'AI design ' : 'Photo mix ') + now().seed}, below)); location.href = './index.html#studio'; }
   catch(e){ console.error(e); say('Your kit could not be prepared. Please try again.'); done(); }
 };
 const done = () => { busy = false; $('order').textContent = 'Order this kit'; ui(); };
