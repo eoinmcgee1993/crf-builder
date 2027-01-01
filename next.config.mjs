@@ -21,7 +21,8 @@ const nextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
-        { source: "/", destination: "/index.html" },
+        // The redesigned Next.js garage homepage now owns /.
+        // Static builder routes remain in place during the gradual migration.
         ...STATIC_PAGES.map((p) => ({
           source: `/${p}`,
           destination: `/${p}.html`,
