@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<title>StreetSweeperCustoms — Photo mix</title>
-<meta name="description" content="Mix your own pictures into one wrap for the Honda CRF250L, turn the bike to see it from every side, then order the kit.">
+<title>A CRF250L kit from your own pictures: StreetSweeperCustoms</title>
+<meta name="description" content="Mix your own pictures into one wrap for the Honda CRF250L, see it on the bike from four sides, then order the kit.">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;600&family=Black+Ops+One&family=Racing+Sans+One&display=swap');
 :root{color-scheme:dark;--bg:#121316;--card:#1b1d22;--line:#3a3d45;--ink:#f3f2ef;--mute:#b4b5ba;--hot:#d91f33;--r:10px}
@@ -13,12 +13,11 @@ header{flex:none;display:flex;align-items:center;gap:14px;padding:8px 16px;borde
 header img{height:40px;width:auto;display:block}
 h1{font:700 1.375rem/1 "Barlow Condensed",sans-serif;margin:0 auto 0 0}
 header a:last-child{color:var(--ink);min-height:44px;display:inline-flex;align-items:center}
-#stage{position:relative;flex:1 1 0;min-height:200px;overflow:hidden;touch-action:pan-y;cursor:grab}#stage:active{cursor:grabbing}
-#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage{position:relative;flex:1 1 0;min-height:200px;overflow:hidden;background:linear-gradient(#dcdde0,#dcdde0 55%,#c6c7ca)}
+#cv{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;display:block;-webkit-mask:linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000);mask:linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000)}
 #load{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);color:var(--mute);transition:opacity .4s;text-align:center;padding:16px}
 #say{position:absolute;left:16px;right:16px;bottom:14px;margin:0 auto;width:fit-content;max-width:34rem;padding:9px 14px;border-radius:var(--r);background:#141517e8;text-align:center;pointer-events:none}
-#cr{position:absolute;right:10px;top:10px;min-height:44px;padding:0 12px;font-weight:400;font-size:.875rem;border:0;background:#141517b3}
-#bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--hot)}
+#tabs{position:absolute;left:12px;top:12px;display:grid;gap:8px;width:clamp(58px,9vw,104px)}#tabs button{padding:0;min-height:0;border:0;border-radius:7px;overflow:hidden;line-height:0}#tabs canvas{width:100%;height:auto}#tabs [aria-pressed=true]{box-shadow:0 0 0 3px #fff,0 0 0 5px #121316}
 #desk{flex:none;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
 #in{max-width:820px;margin:0 auto;display:grid;gap:10px}
 .row{display:flex;gap:8px;align-items:center;min-width:0}
@@ -36,11 +35,12 @@ input::placeholder{color:#9c9da3}#num{width:6.5rem;flex:none}#nam{flex:1}#ask{wi
 #after button{flex:1;padding:0 8px;min-height:44px}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;width:min(92vw,720px)}dialog::backdrop{background:#000a}dialog p{margin:10px 0}dialog a{color:#ff9aa5}
 #shot{display:block;width:100%;height:auto;border-radius:8px}a.go{min-height:48px;padding:0 16px;border-radius:var(--r);display:inline-flex;align-items:center;font-weight:600;color:#fff;text-decoration:none}
+@media(max-width:700px){#tabs{grid-template-columns:repeat(4,1fr);width:auto;right:12px}#cv{-webkit-mask:linear-gradient(#0000,#000 9%,#000 91%,#0000);mask:linear-gradient(#0000,#000 9%,#000 91%,#0000)}}
 @media(max-width:560px){header{padding:6px 12px}header img{height:30px}#desk{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}#in{gap:8px}#num{width:5.2rem}#after button{font-size:.9375rem;padding:0 4px}button,.add{padding:0 12px}}
 @media(prefers-reduced-motion:reduce){#load{transition:none}}
 </style></head><body>
-<header><a href="/" aria-label="StreetSweeperCustoms, home"><img src="brand/wordmark.png" alt="" width="454" height="150"></a><h1>Photo mix</h1><a href="./designs.html">Designs</a></header>
-<main id="stage" tabindex="0" aria-label="A Honda CRF250L on a turntable. Drag, or use the left and right arrow keys, to turn it."><canvas id="cv"></canvas><div id="load">Opening the workshop…</div><div id="say" role="status" hidden></div><div id="bar"></div><button id="cr" type="button">Credits</button></main>
+<header><a href="/" aria-label="StreetSweeperCustoms, home"><img src="brand/wordmark.png" alt="" width="454" height="150"></a><h1>Your own pictures</h1><a href="./designs.html">Ready made kits</a></header>
+<main id="stage"  aria-label="A Honda CRF250L wearing your kit"><canvas id="cv"></canvas><div id="load">Loading the bike…</div><div id="say" role="status" hidden></div><div id="tabs" role="group" aria-label="Side of the bike"></div></main>
 <section id="desk" aria-label="Your wrap"><div id="in">
 <div class="row"><label class="add"><span id="addt">Add your pictures</span><input id="file" type="file" accept="image/*" multiple></label><div id="thumbs" class="strip"></div></div>
 <div class="row"><span class="lab">Or use ours</span><div id="ours" class="strip"></div></div>
@@ -49,10 +49,10 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 <div class="row" id="after" hidden><button id="undo">Undo</button><button id="save">Save picture</button><button id="reset">Start again</button><button class="go" id="order">Order this kit</button></div>
 <p id="told" hidden>Your pictures and words are sent to an AI service to design the wrap.</p>
 </div></section>
-<dialog id="cd"><p>The pictures of the bike were made with AI, guided by our own 3D model of a stock CRF250L.</p><p>Workshop photograph: <a href="https://polyhaven.com/a/autoshop_01" target="_blank" rel="noopener">Autoshop 01, Poly Haven</a>. Not connected to or endorsed by any motorcycle maker.</p><button id="cx">Close</button></dialog>
 <dialog id="dlg"><img id="shot" alt="The bike wearing your wrap"><p>You can also press and hold the picture to save it.</p><div class="row"><a class="go" id="dl" download="my-crf250l-wrap.jpg">Download</a><button id="dx">Close</button></div></dialog>
 <script src="bike/workshop.js"></script>
 <script src="bike/kit.js"></script>
+<script src="bike/photo.js"></script>
 <script src="studio-ai.js"></script>
 <script>
 {
@@ -233,13 +233,13 @@ StudioAI.ready.then(on => { ai = on; $('aibox').hidden = $('told').hidden = !on;
 const samePics = d => d.pics.length === pics.length && d.pics.every((p, i) => p === pics[i]);
 const now = () => hist[hist.length-1];
 function say(t, keep){ clearTimeout(timer); $('say').textContent = t; $('say').hidden = !t; if(t && !keep) timer = setTimeout(() => say(''), 5000); }
-const small = matchMedia('(max-width:700px)').matches, thrifty = navigator.connection?.saveData;
-const bike = Workshop.create({
-  canvas:$('cv'), stage:$('stage'), hd:true, spin:true, files:(thrifty ? 'abc' : 'abcdef').split(''),
+const small = matchMedia('(max-width:700px)').matches;
+const bike = Photo.viewer({
+  canvas:$('cv'), tabs:$('tabs'),
   ready(){ $('load').style.opacity = 0; setTimeout(() => $('load').hidden = true, 400); },
-  failed(){ $('load').textContent = 'The workshop did not finish loading. Refresh to try again.'; },
-  progress(p){ $('bar').style.width = p < 1 ? p*100 + '%' : 0; },
+  failed(){ $('load').textContent = 'The bike did not load. Refresh to try again.'; },
 });
+bike.wear(null).catch(console.error);
 async function add(blob){
   const i = await Workshop.picture(blob), k = Math.min(1, (small ? 1400 : 2000)/Math.max(i.width, i.height)), c = mk(Math.max(1, i.width*k), Math.max(1, i.height*k));
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height);
@@ -276,7 +276,7 @@ for(const [id, name] of [['stormveil','Stormveil'],['ghostflame','Ghost Flame'],
 }
 async function put(d){
   busy = true; ui(); say('Fitting the wrap…', true);
-  try{ d.over ??= over(d); const art = await Kit.artOf(d, below); busy = false; ui(); bike.wear(art).catch(e => { console.error(e); say('The wrap could not be fitted. Please try again.'); }); say('Drag the bike to see every side.'); }
+  try{ d.over ??= over(d); const art = await Kit.artOf(d, below, 1); busy = false; ui(); bike.wear(art).catch(e => { console.error(e); say('The wrap could not be fitted. Please try again.'); }); say('Use the small pictures to see the other sides.'); }
   catch(e){ console.error(e); busy = false; hist.pop(); ui(); say('That mix did not work. Please try again.'); }
 }
 // Ask for a design, or for a change to the one the bike is wearing. If the
@@ -308,11 +308,11 @@ let url;
 $('save').onclick = async () => { $('save').disabled = true; try{ const b = await bike.snapshot(); if(url) URL.revokeObjectURL(url); url = URL.createObjectURL(b); $('shot').src = $('dl').href = url; $('dlg').showModal(); }catch(e){ console.error(e); say('The picture could not be saved. Please try again.'); } ui(); };
 $('order').onclick = async () => {
   busy = true; ui(); $('order').textContent = 'Preparing…';
-  try{ await new Promise(r => setTimeout(r, 30)); await Workshop.saveKit(await Kit.kit({...now(), title:(now().ai ? 'AI design ' : 'Photo mix ') + now().seed}, below)); location.href = './index.html#studio'; }
+  try{ await new Promise(r => setTimeout(r, 30)); await Workshop.saveKit(await Kit.kit({...now(), title:(now().ai ? 'AI design ' : 'Own pictures ') + now().seed}, below)); location.href = './index.html#studio'; }
   catch(e){ console.error(e); say('Your kit could not be prepared. Please try again.'); done(); }
 };
 const done = () => { busy = false; $('order').textContent = 'Order this kit'; ui(); };
 addEventListener('pageshow', done);
-$('dx').onclick = () => $('dlg').close(); $('cr').onclick = () => $('cd').showModal(); $('cx').onclick = () => $('cd').close();
+$('dx').onclick = () => $('dlg').close(); 
 }
 </script></body></html>

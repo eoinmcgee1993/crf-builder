@@ -283,9 +283,10 @@ input[type=range]::-webkit-slider-thumb{
 .preset.sel span{color:var(--text);}
 @media(max-width:520px){.preset-row{grid-template-columns:repeat(2,1fr);}}
 .bike-preview{margin-top:16px;}
-.bike-stage{position:relative;margin-top:10px;aspect-ratio:4/3;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#0d0e11;touch-action:pan-y;cursor:grab;}
+.bike-stage{position:relative;margin-top:10px;aspect-ratio:3/2;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#dfe0e3;}
 #bike-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;}
 #bike-note{margin-top:8px;}
+#bike-sides{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}#bike-sides button{padding:0;border:0;border-radius:6px;overflow:hidden;line-height:0;background:#dfe0e3;cursor:pointer}#bike-sides canvas{width:100%;height:auto}#bike-sides [aria-pressed=true]{box-shadow:0 0 0 3px #eef0f2}
 
 
 /* ── SHARED SITE NAV ─────────────────────── */
@@ -321,9 +322,9 @@ input[type=range]::-webkit-slider-thumb{
     <img src="brand/wordmark.png" alt="StreetSweeperCustoms" width="454" height="150">
   </a>
   <nav class="site-nav" aria-label="Site sections">
-    <a href="./designs.html">Designs</a>
-    <a href="./studio.html">Photo mix</a>
-    <a href="./index.html" aria-current="page">Panel builder</a>
+    <a href="./designs.html">Kits</a>
+    <a href="./studio.html">Own pictures</a>
+    <a href="./index.html" aria-current="page">Builder</a>
     <a href="./apparel.html">Racewear</a>
     <a href="./sprockets.html">Gearing</a>
     <a href="./ecu.html">ECU</a>
@@ -351,7 +352,7 @@ input[type=range]::-webkit-slider-thumb{
           </div>
         </div>
         <div class="preset-row" id="preset-row"></div>
-        <p class="hint">Want a ready made design in your own colours? <a href="./designs.html">See the designs</a>. Want several pictures mixed into one wrap? <a href="./studio.html">Open Photo mix</a>.</p>
+        <p class="hint">Want a ready made design in your own colours? <a href="./designs.html">See the designs</a>. Want several pictures mixed into one wrap? <a href="./studio.html">Use your own pictures</a>.</p>
         <div class="kitwide-actions">
           <button class="btn-sm" id="kitwide-btn">Upload artwork &mdash; one or several</button>
           <button class="btn-sm ghost" id="reshuffle" style="display:none;">Reshuffle blend</button>
@@ -366,14 +367,11 @@ input[type=range]::-webkit-slider-thumb{
 
       <div class="bike-preview">
         <div class="kitwide-title">On the bike</div>
-        <p class="hint">Your panels on a stock CRF250L. Drag the bike to turn it. The map above is what actually gets cut; this shows roughly how it sits once it is on. Fork guards are in the cut file but not shown here.</p>
+        <p class="hint">Your panels on a stock CRF250L. The map above is what actually gets cut; this shows roughly how it sits once it is on. Fork guards are in the cut file but not shown here.</p>
         <div class="bike-stage">
           <canvas id="bike-canvas" role="img" aria-label="Your kit shown on a stock CRF250L"></canvas>
         </div>
-        <div class="kitwide-actions" id="bike-sides" role="group" aria-label="Turn the bike">
-          <button class="btn-sm ghost" type="button" data-face="0">Right side</button>
-          <button class="btn-sm ghost" type="button" data-face="144">Left side</button>
-        </div>
+        <div id="bike-sides" role="group" aria-label="Side of the bike"></div>
         <p class="hint" id="bike-note"></p>
       </div>
 
@@ -434,6 +432,7 @@ input[type=range]::-webkit-slider-thumb{
 </div>
 
 <script src="bike/workshop.js"></script>
+<script src="bike/photo.js"></script>
 <script>
 const VIEWBOX = "0 0 229698.95 141090.28";
 // PATHS[9] is a duplicate of PATHS[8] -- the same outline, exported once
@@ -684,7 +683,7 @@ function updateOverviewZone(zoneId){
 }
 
 // ── On-bike preview ─────────────────────────────────────────────────────────
-// The same turntable as the Decal Studio, drawn by bike/workshop.js. Each cut
+// The same studio photos as the kit pages, dressed by bike/photo.js. Each cut
 // piece is laid on the artwork of the bike by its matrix in Workshop.CUT, so
 // what shows here is the design exactly as it is placed on the cut map.
 let bike = null, mockupTimer = 0, regions = null;
@@ -779,13 +778,8 @@ function syncMockupArt(zoneId){
 
 function initMockup(){
   const note = document.getElementById('bike-note');
-  // 24 directions are enough here and keep this page light.
-  bike = Workshop.create({
-    canvas: document.getElementById('bike-canvas'), stage: document.querySelector('.bike-stage'), files: ['a'], start: 0,
-    ready(){ note.textContent = ''; },
-    failed(){ note.textContent = 'The bike preview did not load. Your design and order are not affected.'; },
-  });
-  document.querySelectorAll('#bike-sides button').forEach(b => b.addEventListener('click', () => bike.face(+b.dataset.face)));
+  bike = Photo.viewer({canvas: document.getElementById('bike-canvas'), tabs: document.getElementById('bike-sides')});
+  bike.wear(null).catch(e => { console.error(e); note.textContent = 'The bike preview did not load. Your design and order are not affected.'; });
 }
 
 function buildZoneList(){

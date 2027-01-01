@@ -2,6 +2,14 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://crf-eta.vercel.app/</loc></url>
   <url><loc>https://crf-eta.vercel.app/designs</loc></url>
+  <url><loc>https://crf-eta.vercel.app/kit?d=redline</loc></url>
+  <url><loc>https://crf-eta.vercel.app/kit?d=fault</loc></url>
+  <url><loc>https://crf-eta.vercel.app/kit?d=static</loc></url>
+  <url><loc>https://crf-eta.vercel.app/kit?d=contour</loc></url>
+  <url><loc>https://crf-eta.vercel.app/kit?d=cinder</loc></url>
+  <url><loc>https://crf-eta.vercel.app/kit?d=switchback</loc></url>
+  <url><loc>https://crf-eta.vercel.app/kit?d=hazard</loc></url>
+  <url><loc>https://crf-eta.vercel.app/kit?d=scales</loc></url>
   <url><loc>https://crf-eta.vercel.app/studio</loc></url>
   <url><loc>https://crf-eta.vercel.app/index.html</loc></url>
   <url><loc>https://crf-eta.vercel.app/apparel</loc></url>

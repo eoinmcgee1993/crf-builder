@@ -12,7 +12,7 @@
 //
 // To cut a page over: build it in the app router, delete its line here, and
 // delete its file from public/. One page at a time, and nothing else moves.
-const STATIC_PAGES = ["apparel", "ecu", "mods", "approve", "desk", "sprockets", "studio", "home", "designs", "help"];
+const STATIC_PAGES = ["apparel", "ecu", "mods", "approve", "desk", "sprockets", "studio", "home", "designs", "kit", "help"];
 
 const nextConfig = {
   images: {
@@ -44,10 +44,10 @@ const nextConfig = {
     return [
       { source: "/desk", headers: noindex },
       { source: "/desk.html", headers: noindex },
-      // The turntable pictures are up to 24 MB for a full turn. Give any
-      // replacement set a new folder name, because browsers keep these.
+      // Give any replacement set of bike pictures a new folder name, because
+      // browsers keep these.
       {
-        source: "/bike/workshop/:path*",
+        source: "/bike/:set(workshop|photo)/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=604800" }],
       },
     ];
