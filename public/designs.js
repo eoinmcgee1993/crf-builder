@@ -9,7 +9,7 @@
 // Shapes run from the front, low, to the back, high. Panels are at: mask
 // 1604-1786 x 154-432, fender 1705-2242 x 405-595, shroud 1060-1655 x 331-716,
 // side panel 531-1109 x 419-727, tail 203-640 x 335-546, fork guards 1700-1800
-// x 560-1000. The number sits near 866,578 and the name near 1508,560.
+// x 560-1000. The number sits near 886,570 and the name near 1288,410.
 window.Designs = (function(){
 'use strict';
 const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s>>>15, 1 | s); t = t + Math.imul(t ^ t>>>7, 61 | t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; };

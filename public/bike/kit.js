@@ -18,9 +18,11 @@ const svgImage = async (body, w, h, box = [0, 0, ART_W, ART_H]) => {
 };
 
 /* ---- number and name ---- */
+// Both stay inside one cut piece on each side of the bike, clear of the pieces
+// that overlap it in the artwork. Move them only after checking the cut sheet.
 const LABELS = d => [
-  d.num && {id:'tn', txt:d.num, x:866, y:578, font:'"Black Ops One"', size:160, max:232},
-  d.nam && {id:'tw', txt:d.nam, x:1508, y:560, font:'"Racing Sans One"', size:62, max:158, tilt:-6},
+  d.num && {id:'tn', txt:d.num, x:886, y:570, font:'"Black Ops One"', size:138, max:172},
+  d.nam && {id:'tw', txt:d.nam, x:1288, y:410, font:'"Racing Sans One"', size:42, max:130, tilt:-27},
 ].filter(Boolean);
 function label(c, t, pal){                            // centred on 0,0
   c.font = `400 100px ${t.font}`;
