@@ -3,7 +3,7 @@
 //
 // A design is {over, pal, num, nam, title, base0}: `over` is the crisp vector
 // layer in artwork units. Designs with pictures also pass `below`, a function
-// that draws the picture layer underneath; without it the kit is pure vector.
+// that draws the picture layer underneath; without it only the number and name are images.
 window.Kit = (function(){
 'use strict';
 const {ART_W, ART_H, AW, AH, CUT, otherHalf, inverse} = Workshop;
